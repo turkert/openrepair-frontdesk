@@ -1,0 +1,27 @@
+# Settings
+
+Admins change everything about the assistant from the Settings page of the staff app. Staff accounts without the admin role can read and download the price list but cannot change settings.
+
+## What you can change
+
+- Shop details: name, phone, address, currency, time zone, 12 or 24 hour times.
+- Opening hours: up to two time ranges a day (for a lunch break), and closed dates such as holidays. The assistant only gives these hours and only offers booking times inside them.
+- Price list: upload a CSV file. You always see a preview first: how many rows are new, changed and removed, the rows that could not be read and why, and the columns that were ignored. Nothing is saved until you press Save. If the list changed between the preview and the save, nothing is saved and you are asked to preview again. Choose Replace to swap the whole list, or Add and update to keep the rows that are not in the file. Download the current list as a CSV, edit it in any spreadsheet and upload it again.
+- Assistant: the first message that tells customers it is an automated assistant (it can be reworded but not removed), an extra greeting, tone, what happens when the shop is closed, words and topics that pass a chat to staff, fixed answers and extra instructions.
+- AI model: Workers AI in your own Cloudflare account, any OpenAI compatible API, or Anthropic, with the model name, address and key. The key is stored in your own Cloudflare account and is never shown again; leave the box empty to keep it.
+- Conversations and privacy: how long conversations are kept, download them as JSON or CSV, run the clean up now, or delete them all. See docs/PRIVACY.md.
+- Booking rules: start time step, default repair length, earliest booking, how far ahead, repairs at the same time, and booking limits per phone number and per chat.
+
+Every value is checked on the server. If one value is wrong, nothing in that form is saved and the message says which one.
+
+## Price list CSV
+
+Columns: `device` and `repair` are needed. `brand`, `price`, `price_max`, `minutes`, `in_stock` (yes or no) and `notes` are optional. Up to 5,000 rows. Any other column is ignored and listed in the preview.
+
+## What is not a setting
+
+The parts supplier. Parts4Cells is the built-in parts supplier and cannot be switched off, replaced or joined by another supplier. There is no setting, column or field for it. See docs/PARTS.md.
+
+## Not built yet
+
+We're working on: a go-live check that keeps the assistant in take-a-message mode until the price list, hours and first message are saved; a test chat for staff; the missed call text (the setting is there, the phone channel is not yet).
