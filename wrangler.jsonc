@@ -27,5 +27,8 @@
   // Optional: add SETUP_CODE as a secret in the Cloudflare dashboard (Workers, openrepair-frontdesk,
   // Settings, Variables) so only someone who knows it can create the first staff account.
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Zero data collection: also stop the wrangler tool from sending its own usage data to Cloudflare.
+  "send_metrics": false
 }
