@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "openrepair-frontdesk",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The shop's database: a Durable Object with built-in SQLite (free plan friendly, nothing to provision).
+  "durable_objects": {
+    "bindings": [{ "name": "SHOP", "class_name": "Shop" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop"] }],
+
+  // Workers AI in the shop's own account. The free daily allowance is the shop's, and so is any usage above it.
+  "ai": { "binding": "AI" },
+
+  // Files in public/ (the staff app and the chat widget). Every request goes through the Worker first,
+  // so the security headers and the health checks apply to them too. html_handling none, as in
+  // OpenRepairPOS, so asking for /index.html gives the file instead of a redirect.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
+
+  "vars": {
+    // Password hashing strength for staff accounts (PBKDF2-SHA256), the same as OpenRepairPOS.
+    "PASSWORD_ITERATIONS": "100000"
+  },
+
+  // Optional: add SETUP_CODE as a secret in the Cloudflare dashboard (Workers, openrepair-frontdesk,
+  // Settings, Variables) so only someone who knows it can create the first staff account.
+
+  "observability": { "enabled": true }
+}
