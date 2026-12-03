@@ -1,0 +1,17 @@
+{
+  "name": "openrepair-frontdesk",
+  "version": "0.0.1",
+  "description": "Free, open source AI receptionist for independent phone repair shops. One-click deploy to your own Cloudflare account.",
+  "scripts": {
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "author": "OpenRepair Front Desk",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/turkert/openrepair-frontdesk.git"
+  }
+}
