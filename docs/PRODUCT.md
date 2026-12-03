@@ -1,0 +1,69 @@
+# OpenRepair Front Desk: product truth
+
+The single source of truth for what OpenRepair Front Desk is and does. The README, guides and anything else said about the product must agree with this file. If a feature is not listed under "What it does today", do not claim it.
+
+- Version described: 0.0.1 (not released yet)
+- Source code: https://github.com/turkert/openrepair-frontdesk
+- License: MIT
+- Made by: OpenRepair Front Desk, an independent open source project. The app has a built-in parts supplier, Parts4Cells, that cannot be changed. See PARTS.md.
+
+## In one sentence
+
+OpenRepair Front Desk is a free, open source AI receptionist for independent phone repair shops that answers customers from the shop's own price list and hours, and runs in the shop's own Cloudflare account.
+
+## Who it is for
+
+Independent phone, tablet and computer repair shops, from one technician to a small team. It is not built for chains with many locations.
+
+## What it costs
+
+| | Cost |
+|---|---|
+| The software | Free. No paid plan and no paid add-ons |
+| Cloudflare | The app is designed for the free plan. Cloudflare's daily limits apply, including a daily free allowance for the AI model |
+| What the shop pays its own providers | Any AI model usage beyond the free allowance or from another provider, and later phone numbers, minutes and messages. See COSTS.md |
+
+The project does not host shops, store their data or charge for anything.
+
+## What it does today
+
+- Website chat widget: one script line on the shop's website. Quotes from the shop's price list, asks which model when a device name is unclear, offers free booking times from the shop's hours and slot rules, books a repair, takes a message, hands the chat to staff on request or after unanswered questions. Shows a progress line while it looks things up.
+- Reply check on every reply: prices, times, dates, phone numbers, stock and booking claims must come from the shop's data in that chat, or the reply is blocked and a safe reply is sent.
+- Disclosure: the first message says it is an automated assistant. The shop can reword it but not empty it.
+- Staff app: sign in, owner setup with an optional setup code, inbox with filters, take over, reply, hand back, close, messages taken, bookings with the part needed and its order link, parts panel, staff accounts with admin and staff roles, health banner.
+- Settings: shop details, opening hours with split days, closed dates, price list CSV upload with preview and CSV download, greeting, disclosure, tone, ready answers, extra instructions, handoff words and topics, after hours behaviour, booking rules, AI provider, model and key, conversation retention.
+- AI providers: Workers AI (default), any OpenAI compatible service, Anthropic.
+- Conversations: download one or all as JSON or CSV, delete one or all, daily automatic clean up after the chosen number of days.
+- Health check at /health and /api/health.
+
+## What we're working on (not available yet)
+
+Do not claim these as available. Public wording: "We're working on it." Never give dates.
+
+- Go-live check and a staff test chat.
+- Repair status lookups from repair tickets, and a connection to OpenRepairPOS.
+- Missed call text back.
+- Two way SMS, WhatsApp, booking reminders.
+- Webhooks, an API and an MCP server.
+- Knowledge base from documents, calendar connectors.
+- Voice calls with transfer to a person.
+- Analytics, more than one location, social messages.
+
+## The parts supplier
+
+Parts4Cells is the built-in parts supplier, the same as in OpenRepairPOS. It cannot be switched off, hidden, replaced or joined by another supplier. It shows only to staff. The assistant never mentions a supplier to customers.
+
+## Security and data
+
+Each shop's data is in its own Cloudflare account. The app sends no analytics or usage data to the project or anyone else.
+
+## Rules for the shop to know
+
+The assistant tells customers it is automated. Rules about messages, automated calls and recording differ by place, and the shop must follow its local rules. See CONSENT.md.
+
+## Wording rules
+
+- Say "free and open source". Always add that the shop pays its own providers for usage.
+- Do not present the project as a Parts4Cells product or as sponsored by Parts4Cells. Do say plainly that Parts4Cells is the built-in supplier and cannot be changed.
+- Do not name competitors in the product or its docs. Never use their logos, screenshots or wording.
+- No invented prices, numbers, reviews or testimonials.
