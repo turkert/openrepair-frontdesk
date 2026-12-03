@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to OpenRepair Front Desk. Newest first.
+
+## Unreleased
+
+First code in the repository. Not released yet.
+
+- Website chat widget that quotes from the shop's price list, offers booking times, books repairs, takes messages and hands chats to staff, with a progress line while it looks things up.
+- Reply check on every reply: prices, times and dates must come from the shop's own data.
+- The assistant says it is automated in the first message of every chat.
+- Staff app: sign in, inbox, take over, reply, hand back, messages taken, bookings with the part needed and its order link, parts panel, staff accounts.
+- Settings screens for shop details, hours, closed dates, price list upload, assistant texts, booking rules and the AI provider.
+- AI providers: Workers AI, OpenAI compatible services and Anthropic.
+- Conversation download as JSON or CSV, delete, and automatic clean up.
+- Built-in parts supplier module with startup and health checks.
+- Deploy to Cloudflare button, wrangler config with wrangler usage reporting turned off, and the docs set.
