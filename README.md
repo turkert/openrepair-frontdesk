@@ -11,13 +11,14 @@ A free, open source AI receptionist for independent phone repair shops. It answe
 1. Click the button above and sign in to Cloudflare (or create a free account).
 2. Click Deploy. Cloudflare copies the project to your account and gives you a web address that ends in workers.dev.
 3. Open that address right away and create the owner account. The first person to open a fresh install becomes its admin. To lock that down, add a secret named SETUP_CODE first (see [docs/DEPLOY.md](docs/DEPLOY.md)).
-4. In Settings, enter your shop name, time zone and opening hours, and upload your price list as a CSV file.
+4. In Settings, enter your shop name, time zone and opening hours, upload your price list as a CSV file, and read and save the automated assistant line.
 5. Add one line to your website to show the chat button. See [docs/WIDGET.md](docs/WIDGET.md).
 
 ## What works today
 
 - Website chat widget. It quotes prices from your price list, offers free booking times from your opening hours and slot rules, books a repair, takes a message and hands the chat to your staff. Replies show a progress line while the assistant looks things up.
 - A reply check on every answer. The assistant may only state prices, times and dates that came from your own data in that chat. Anything else is blocked and the customer gets a safe reply instead.
+- A go-live check. Until your AI model, price list, opening hours and the automated assistant line are saved, the assistant only takes messages and passes chats to your staff. The inbox shows what is missing.
 - The assistant tells every customer it is an automated assistant. You can reword that line, but not remove it.
 - Staff app: inbox, take over a chat, reply, hand back, close, messages taken, bookings, staff accounts with admin and staff roles.
 - Settings for everything the assistant does: shop details, opening hours with split days and closed dates, price list upload with a preview, greeting, tone, ready answers, handoff words, booking rules and the AI model.
@@ -28,7 +29,6 @@ A free, open source AI receptionist for independent phone repair shops. It answe
 
 These are not available yet.
 
-- A go-live check that keeps the assistant in take-a-message mode until your price list, hours and disclosure are set.
 - A test chat for staff.
 - Repair status from OpenRepairPOS, and live prices and bookings from your POS.
 - Missed call text back, two way SMS, WhatsApp, booking reminders.

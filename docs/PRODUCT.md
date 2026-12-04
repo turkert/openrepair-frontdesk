@@ -29,6 +29,7 @@ The project does not host shops, store their data or charge for anything.
 
 - Website chat widget: one script line on the shop's website. Quotes from the shop's price list, asks which model when a device name is unclear, offers free booking times from the shop's hours and slot rules, books a repair, takes a message, hands the chat to staff on request or after unanswered questions. Shows a progress line while it looks things up.
 - Reply check on every reply: prices, times, dates, phone numbers, stock and booking claims must come from the shop's data in that chat, or the reply is blocked and a safe reply is sent.
+- Go-live check: until the shop has an AI model, a price list, opening hours and a saved first message, the assistant does not answer questions. It takes a message and passes the chat to staff, and the staff app lists what is missing.
 - Disclosure: the first message says it is an automated assistant. The shop can reword it but not empty it.
 - Staff app: sign in, owner setup with an optional setup code, inbox with filters, take over, reply, hand back, close, messages taken, bookings with the part needed and its order link, parts panel, staff accounts with admin and staff roles, health banner.
 - Settings: shop details, opening hours with split days, closed dates, price list CSV upload with preview and CSV download, greeting, disclosure, tone, ready answers, extra instructions, handoff words and topics, after hours behaviour, booking rules, AI provider, model and key, conversation retention.
@@ -40,7 +41,7 @@ The project does not host shops, store their data or charge for anything.
 
 Do not claim these as available. Public wording: "We're working on it." Never give dates.
 
-- Go-live check and a staff test chat.
+- A staff test chat.
 - Repair status lookups from repair tickets, and a connection to OpenRepairPOS.
 - Missed call text back.
 - Two way SMS, WhatsApp, booking reminders.

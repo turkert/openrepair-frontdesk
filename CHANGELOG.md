@@ -6,6 +6,7 @@ All notable changes to OpenRepair Front Desk. Newest first.
 
 First code in the repository. Not released yet.
 
+- Go-live check: the assistant only takes messages and passes chats to staff until an AI model, a price list, opening hours and the first message are saved. The inbox and Settings list what is missing.
 - Website chat widget that quotes from the shop's price list, offers booking times, books repairs, takes messages and hands chats to staff, with a progress line while it looks things up.
 - Reply check on every reply: prices, times and dates must come from the shop's own data.
 - The assistant says it is automated in the first message of every chat.

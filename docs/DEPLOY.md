@@ -15,7 +15,10 @@ You run OpenRepair Front Desk in your own Cloudflare account. The project has no
 4. In Settings, enter your shop name, time zone and opening hours.
 5. Upload your price list as a CSV file. The format is in SETTINGS.md.
 6. Check the AI model in Settings. Workers AI in your own account is the default and needs no key.
-7. Add the chat line to your website. See WIDGET.md.
+7. Read the first message customers see, the one that says it is an automated assistant, and save it. You can reword it.
+8. Add the chat line to your website. See WIDGET.md.
+
+Until steps 4 to 7 are done, the assistant only takes messages and passes every chat to staff. The inbox lists what is still missing. See SETTINGS.md.
 
 ## What Cloudflare creates
 
