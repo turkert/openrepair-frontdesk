@@ -5,8 +5,10 @@
 //
 // How a turn works:
 //   1. The customer message is stored.
-//   2. If staff have taken over, nothing is sent. If a handoff word is in the
-//      message, the conversation goes to staff without asking the model.
+//   2. If staff have taken over, nothing is sent. If the shop has not finished
+//      the go-live check (src/golive.js), a fixed take-a-message reply is sent
+//      and the chat goes to staff without asking the model. If a handoff word
+//      is in the message, the conversation goes to staff the same way.
 //   3. The model gets the prompt, the stored conversation and the tools. Tool
 //      calls are run here, in code, against the shop's own data, and their
 //      results go back to the model. At most MAX_TOOL_ROUNDS rounds.
@@ -24,6 +26,7 @@ const slots = require('./slots');
 const store = require('./store');
 const settingsStore = require('./settings');
 const guard = require('./guard');
+const golive = require('./golive');
 const { CONTRACTS } = require('./connectors/registry');
 
 const MAX_TOOL_ROUNDS = 5;
@@ -272,6 +275,13 @@ async function handleMessage(db, provider, { conversation_id, text, now, onStep 
   };
 
   if (conversation.status === 'staff' || conversation.status === 'closed') return done(null, true, 0);
+  const live = golive.check(db, { providerSet: !provider.notSetUp });
+  if (!live.ready) {
+    if (conversation.status === 'needs_human') return done(golive.SETUP_FOLLOWUP, true, 0);
+    store.takeMessage(db, { conversation_id: conversation.id, body }, at);
+    store.setConversationStatus(db, conversation.id, 'needs_human', 'assistant', at);
+    return done(golive.SETUP_REPLY, true, 0);
+  }
   if (conversation.status !== 'needs_human' && settings.handoff_keywords.some((w) => wordIn(body, w))) {
     store.setConversationStatus(db, conversation.id, 'needs_human', 'assistant', at);
     return done(HANDOFF_REPLY, true, 0);

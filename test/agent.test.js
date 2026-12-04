@@ -20,7 +20,7 @@ const HOURS = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opens: '09:00', close
 
 function shop() {
   const db = createDb(nodeDriver(':memory:')).migrate();
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
   store.saveHours(db, HOURS);
   const rows = pl.parsePriceList('device,repair,price,minutes,in_stock\nGalaxy S23,screen,189,90,yes\niPhone 13 Pro,battery,79,45,\niPhone 13 mini,battery,69,45,\n').rows;
   store.savePriceList(db, pl.previewUpload([], rows, 'replace').result, 'owner', NOW);

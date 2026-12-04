@@ -175,7 +175,7 @@ test('providerFor picks the connector from Settings, or none when it is not set 
 
 test('end to end: a quote through the OpenAI compatible connector passes the guard', async () => {
   const db = createDb(nodeDriver(':memory:')).migrate();
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul', ai_provider: 'openai_compatible', ai_base_url: 'https://api.example.com/v1', ai_model: 'm', ai_api_key: KEY });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul', ai_provider: 'openai_compatible', ai_base_url: 'https://api.example.com/v1', ai_model: 'm', ai_api_key: KEY });
   store.saveHours(db, [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opens: '09:00', closes: '18:00' })));
   const rows = pl.parsePriceList('device,repair,price,minutes\nGalaxy S23,screen,189,90\n').rows;
   store.savePriceList(db, pl.previewUpload([], rows, 'replace').result, 'owner', NOW);

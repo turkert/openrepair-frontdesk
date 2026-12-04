@@ -21,7 +21,7 @@ const BASE = 'https://shop.example.workers.dev';
 
 function seededDb() {
   const db = createDb(nodeDriver(':memory:')).migrate();
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
   store.saveHours(db, [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opens: '09:00', closes: '18:00' })));
   const rows = pl.parsePriceList('device,repair,price,minutes\nGalaxy S23,screen,189,90\n').rows;
   store.savePriceList(db, pl.previewUpload([], rows, 'replace').result, 'owner', NOW);

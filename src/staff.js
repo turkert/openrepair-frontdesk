@@ -38,6 +38,7 @@
 //   PUT  /api/staff/settings                     admin: change some settings, all checked first
 //   PUT  /api/staff/hours                        admin: replace the opening hours
 //   PUT  /api/staff/closures                     admin: replace the closed dates
+//   GET  /api/staff/golive                       what is still needed before the assistant answers customers
 //   GET  /api/staff/price-list                   the shop's price list
 //   GET  /api/staff/price-list/csv               the same list as a CSV file in the upload format
 //   POST /api/staff/price-list/preview           admin: what an upload would do; writes nothing
@@ -54,6 +55,7 @@ const parts = require('./parts');
 const store = require('./store');
 const settings = require('./settings');
 const pricelist = require('./pricelist');
+const golive = require('./golive');
 const privacy = require('./privacy');
 const { AuthError } = require('./auth');
 
@@ -180,7 +182,7 @@ function previewOut(db, plan) {
   };
 }
 
-function createStaffApi({ db, auth, clock }) {
+function createStaffApi({ db, auth, clock, providerSet = () => false }) {
   const routes = [];
   const add = (method, path, access, fn) => {
     const keys = [];
@@ -392,6 +394,9 @@ function createStaffApi({ db, auth, clock }) {
     store.saveClosures(db, b.closures, actorOf(c), at());
     return settingsView();
   });
+
+  // ---- go-live check: what is still needed before the assistant answers alone
+  add('GET', '/golive', 'staff', () => golive.check(db, { providerSet: providerSet() === true }));
 
   // ---- price list
   add('GET', '/price-list', 'staff', () => ({ currency: settings.getSettings(db).currency, rows: store.getPriceList(db) }));

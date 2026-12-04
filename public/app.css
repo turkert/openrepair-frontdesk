@@ -102,3 +102,6 @@ fieldset.row label, label.small { font-weight: 400; display: flex; align-items: 
 .settings th[scope="row"] { white-space: nowrap; }
 .preview-box { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .preview-box h3:focus { outline: 2px solid var(--brand); outline-offset: 2px; }
+.golive h2 { font-size: 1rem; margin: 0 0 6px; }
+.golive ul { margin: 6px 0; padding-left: 20px; }
+.golive p { margin: 4px 0; }

@@ -366,7 +366,7 @@ function renderPreview(p) {
 
 // ------------------------------------------------------------------ browser app
 
-const STATE = { me: null, shop: '', view: 'inbox', selected: null, list: [], filter: 'active', health: null, timer: null, upload: null };
+const STATE = { me: null, shop: '', view: 'inbox', selected: null, list: [], filter: 'active', health: null, golive: null, timer: null, upload: null };
 
 async function api(method, url, body) {
   const init = { method, credentials: 'same-origin', headers: {} };
@@ -450,12 +450,20 @@ function shell() {
     '<main id="main" tabindex="-1"></main>';
 }
 
+// The go-live check from /api/staff/golive. Until it is done the assistant
+// only takes messages, so this sits at the top of the inbox and settings.
+function renderGoLive(g, { isAdmin = false } = {}) {
+  if (!g || g.ready || !Array.isArray(g.missing) || !g.missing.length) return '';
+  const items = g.missing.map((m) => '<li data-missing="' + esc(m.key) + '">' + esc(m.text) + '</li>').join('');
+  return '<section class="notice golive" aria-labelledby="golive-title"><h2 id="golive-title">Before the assistant answers customers</h2>' +
+    '<p>Until these are done, the assistant does not answer questions. It takes a message and passes every chat to staff.</p>' +
+    '<ul>' + items + '</ul>' +
+    (isAdmin ? '<p><a href="#/settings">Open Settings</a></p>' : '<p class="small">Ask an admin to finish these in Settings.</p>') +
+    '</section>';
+}
+
 function notices() {
-  const h = STATE.health;
-  if (h && h.assistant && h.assistant.provider_set === false) {
-    return '<p class="notice">No AI model is set up yet, so the assistant takes a message and passes every chat to staff.</p>';
-  }
-  return '';
+  return renderGoLive(STATE.golive, { isAdmin: STATE.me && STATE.me.role === 'admin' });
 }
 
 async function viewInbox() {
@@ -506,7 +514,7 @@ async function viewTeam() {
 
 async function viewSettings() {
   STATE.upload = null;
-  return renderSettings(await staffGet('/settings'));
+  return notices() + renderSettings(await staffGet('/settings'));
 }
 
 const VIEWS = { inbox: viewInbox, messages: viewMessages, bookings: viewBookings, settings: viewSettings, team: viewTeam };
@@ -529,6 +537,7 @@ async function render() {
     }
   }
   const main = $('#main');
+  try { STATE.golive = await staffGet('/golive'); } catch (e) { STATE.golive = null; }
   const html = await (VIEWS[STATE.view] || viewInbox)();
   main.innerHTML = html;
   const msgs = $('.msgs', main);
@@ -730,7 +739,7 @@ function start() {
 if (typeof document !== 'undefined') start();
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    esc, safeLink, pill, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
+    esc, safeLink, pill, renderGoLive, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
     WEEKDAYS, commaList, lineList, formatCanned, parseCanned, formatClosures, parseClosures, hoursByDay, readHoursForm, readSettingsForm, renderSettings, renderPreview,
   };
 }

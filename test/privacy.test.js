@@ -20,7 +20,7 @@ const HELPER = { name: 'Ali', email: 'ali@shop.example', password: 'ali password
 
 function freshDb() {
   const db = createDb(nodeDriver(':memory:')).migrate();
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul' });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul' });
   return db;
 }
 

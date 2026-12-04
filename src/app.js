@@ -32,6 +32,7 @@ const store = require('./store');
 const { MIGRATIONS } = require('./db');
 const { createAuth } = require('./auth');
 const { createStaffApi } = require('./staff');
+const golive = require('./golive');
 const privacy = require('./privacy');
 
 const SECURITY_HEADERS = Object.freeze({
@@ -63,8 +64,9 @@ const TOKEN_RE = /^[a-f0-9]{32}$/;
 const VISIBLE_ROLES = Object.freeze(['customer', 'assistant', 'staff']);
 
 const NO_PROVIDER = Object.freeze({
-  // Used when the shop has not set up an AI provider yet. The agent stores the
-  // error for staff, gives the safe reply and hands over after the usual limit.
+  // Used when the shop has not set up an AI provider yet. notSetUp keeps the
+  // go-live check open (src/golive.js), so the model is never called.
+  notSetUp: true,
   async chat() { throw new Error('No AI provider is set up yet. Choose one in Settings.'); },
 });
 
@@ -175,13 +177,18 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
   if (!db) throw new Error('createApp needs a database');
   const clock = () => (now ? new Date(now()).getTime() : Date.now());
   const auth = createAuth(db, { setupCode, iterations: passwordIterations, now: clock });
-  const staff = createStaffApi({ db, auth, clock });
   const getProvider = () => (typeof provider === 'function' ? provider() : provider) || NO_PROVIDER;
+  const providerSet = () => !getProvider().notSetUp;
+  const staff = createStaffApi({ db, auth, clock, providerSet });
 
   // The startup self check, kept for the health route.
   let startup;
   try { startup = parts.selfCheck(appScript); } catch (e) { startup = { ok: false, placements: [], problems: ['self check failed to run'] }; }
   const checkedAt = new Date(clock()).toISOString();
+
+  function goLive() {
+    try { return golive.check(db, { providerSet: providerSet() }); } catch (e) { return { ready: false, missing: [] }; }
+  }
 
   function health() {
     let database;
@@ -205,7 +212,8 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
         checked_at: checkedAt,
       },
       database,
-      assistant: { provider_set: getProvider() !== NO_PROVIDER },
+      // ready only, not what is missing: the list is for signed in staff.
+      assistant: { provider_set: providerSet(), ready: goLive().ready },
     };
   }
 

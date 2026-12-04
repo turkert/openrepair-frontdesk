@@ -12,6 +12,7 @@ const { nodeDriver } = require('../src/drivers/node.js');
 const { createApp } = require('../src/app.js');
 const settings = require('../src/settings.js');
 const store = require('../src/store.js');
+const pl = require('../src/pricelist.js');
 
 const BASE = 'https://shop.example.workers.dev';
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'widget.js'), 'utf8');
@@ -27,8 +28,10 @@ const plainProvider = (text) => ({ async chat() { return { text, toolCalls: [], 
 
 function setup(provider = plainProvider('We are open until 18:00 today.')) {
   const db = createDb(nodeDriver(':memory:')).migrate();
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul' });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul' });
   store.saveHours(db, [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opens: '09:00', closes: '18:00' })));
+  const rows = pl.parsePriceList('device,repair,price,minutes\nGalaxy S23,screen,189,90\n').rows;
+  store.savePriceList(db, pl.previewUpload([], rows, 'replace').result, 'owner', NOW);
   const app = createApp({ db, provider, now: () => NOW });
   const calls = [];
   const fetch = async (url, init) => {

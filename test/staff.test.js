@@ -23,7 +23,7 @@ const PANEL = 'https://parts4cells.com/catalogsearch/result/?q=Galaxy%20S23%20sc
 const BOOKING_LINK = 'https://parts4cells.com/catalogsearch/result/?q=Galaxy%20S23%20screen&utm_source=openrepair-frontdesk&utm_medium=referral&utm_campaign=booking_part_link';
 
 function seed(db) {
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
   store.saveHours(db, HOURS);
   const rows = pl.parsePriceList('device,repair,price,minutes\nGalaxy S23,screen,189,90\nPixel 7,battery,79,45\n').rows;
   store.savePriceList(db, pl.previewUpload([], rows, 'replace').result, 'owner', NOW);

@@ -12,6 +12,7 @@ const { durableDriver } = require('../src/drivers/durable.js');
 const appMod = require('../src/app.js');
 const parts = require('../src/parts.js');
 const store = require('../src/store.js');
+const golive = require('../src/golive.js');
 const settings = require('../src/settings.js');
 const pl = require('../src/pricelist.js');
 const guard = require('../src/guard.js');
@@ -21,7 +22,7 @@ const HOURS = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opens: '09:00', close
 const STAFF_SCRIPT = '<div data-placement="booking_part_link"></div><div data-placement="inbox_parts_panel"></div>';
 
 function seed(db) {
-  settings.updateSettings(db, { shop_name: 'Fix It Corner', timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
+  settings.updateSettings(db, { shop_name: 'Fix It Corner', disclosure: settings.DEFAULT_DISCLOSURE, timezone: 'Europe/Istanbul', handoff_unknown_limit: 2 });
   store.saveHours(db, HOURS);
   const rows = pl.parsePriceList('device,repair,price,minutes\nGalaxy S23,screen,189,90\n').rows;
   store.savePriceList(db, pl.previewUpload([], rows, 'replace').result, 'owner', NOW);
@@ -197,16 +198,22 @@ test('a staff reply reaches the visitor through history, and the assistant stays
   assert.deepEqual(h.data.messages.map((m) => m.role), ['assistant', 'staff', 'customer']);
 });
 
-test('without an AI provider the visitor gets the safe reply and the chat goes to staff', async () => {
+test('without an AI provider the visitor gets the take-a-message reply and the chat goes to staff', async () => {
   const db = nodeDb();
   const { call } = client({ db });
   const s = await call('POST', '/api/chat/start', {});
   const one = await call('POST', '/api/chat/send', { token: s.data.token, text: 'Are you open?' });
-  assert.equal(one.data.reply, guard.SAFE_REPLY);
+  assert.equal(one.data.reply, golive.SETUP_REPLY);
+  assert.equal(one.data.status, 'needs_human');
   const two = await call('POST', '/api/chat/send', { token: s.data.token, text: 'Hello?' });
+  assert.equal(two.data.reply, golive.SETUP_FOLLOWUP);
   assert.equal(two.data.status, 'needs_human');
-  const conv = db.get("SELECT id FROM conversations WHERE channel = 'chat'").id;
-  assert.ok(store.getMessages(db, conv).some((m) => m.role === 'system' && /No AI provider/.test(m.body)));
+  const taken = store.listInboxMessages(db, { open: true });
+  assert.equal(taken.length, 1);
+  assert.equal(taken[0].body, 'Are you open?');
+  const h = await call('GET', '/api/health');
+  assert.equal(h.data.assistant.provider_set, false);
+  assert.equal(h.data.assistant.ready, false);
 });
 
 test('a booking through chat never shows the parts supplier to the visitor, while staff see the part', async () => {
