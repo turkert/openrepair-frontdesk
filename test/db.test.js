@@ -8,7 +8,7 @@ const { nodeDriver } = require('../src/drivers/node.js');
 const { durableDriver } = require('../src/drivers/durable.js');
 
 const TABLES = ['api_keys', 'app_secrets', 'audit', 'bookings', 'closures', 'connectors', 'contacts', 'conversations', 'counters',
-  'hours', 'inbox_messages', 'messages', 'missed_calls', 'price_list', 'settings', 'tickets', 'users',
+  'hours', 'inbox_messages', 'messages', 'missed_calls', 'price_list', 'settings', 'test_chats', 'test_messages', 'tickets', 'users',
   'webhook_deliveries', 'webhooks'];
 
 const fresh = () => createDb(nodeDriver(':memory:')).migrate();

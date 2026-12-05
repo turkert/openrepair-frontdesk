@@ -39,6 +39,11 @@
 //   PUT  /api/staff/hours                        admin: replace the opening hours
 //   PUT  /api/staff/closures                     admin: replace the closed dates
 //   GET  /api/staff/golive                       what is still needed before the assistant answers customers
+//   GET  /api/staff/test-chats                   your own test chats (see src/testchat.js)
+//   POST /api/staff/test-chats                   start a test chat
+//   GET  /api/staff/test-chats/:id               a test chat with its lookups and notes
+//   POST /api/staff/test-chats/:id/send          ask the assistant something; nothing reaches customers
+//   POST /api/staff/test-chats/:id/delete
 //   GET  /api/staff/price-list                   the shop's price list
 //   GET  /api/staff/price-list/csv               the same list as a CSV file in the upload format
 //   POST /api/staff/price-list/preview           admin: what an upload would do; writes nothing
@@ -57,6 +62,7 @@ const settings = require('./settings');
 const pricelist = require('./pricelist');
 const golive = require('./golive');
 const privacy = require('./privacy');
+const testchat = require('./testchat');
 const { AuthError } = require('./auth');
 
 const COOKIE = 'orfd_session';
@@ -182,7 +188,7 @@ function previewOut(db, plan) {
   };
 }
 
-function createStaffApi({ db, auth, clock, providerSet = () => false }) {
+function createStaffApi({ db, auth, clock, providerSet = () => false, getProvider = () => null }) {
   const routes = [];
   const add = (method, path, access, fn) => {
     const keys = [];
@@ -316,6 +322,7 @@ function createStaffApi({ db, auth, clock, providerSet = () => false }) {
   add('POST', '/conversations/delete-all', 'admin', async (c) => {
     const b = await readBody(c.request, ['confirm']);
     if (b.confirm !== DELETE_ALL_PHRASE) throw new StaffError(400, 'Type ' + DELETE_ALL_PHRASE + ' to confirm.');
+    testchat.removeAll(db);
     return { deleted: privacy.deleteAllConversations(db, actorOf(c), at()) };
   });
   add('GET', '/retention', 'admin', () => privacy.retentionInfo(db));
@@ -397,6 +404,35 @@ function createStaffApi({ db, auth, clock, providerSet = () => false }) {
 
   // ---- go-live check: what is still needed before the assistant answers alone
   add('GET', '/golive', 'staff', () => golive.check(db, { providerSet: providerSet() === true }));
+
+  // ---- test chats: each staff member sees only their own (src/testchat.js)
+  const testChat = (c) => {
+    const chat = testchat.getChat(db, c.id, c.user.id);
+    if (!chat) throw new StaffError(404, 'Test chat not found.');
+    return chat;
+  };
+  add('GET', '/test-chats', 'staff', (c) => ({ test_chats: testchat.list(db, c.user.id) }));
+  add('POST', '/test-chats', 'staff', async (c) => {
+    await readBody(c.request, []);
+    return testchat.view(db, testchat.start(db, c.user.id, at()));
+  });
+  add('GET', '/test-chats/:id', 'staff', (c) => testchat.view(db, testChat(c)));
+  add('POST', '/test-chats/:id/send', 'staff', async (c) => {
+    const b = await readBody(c.request, ['text']);
+    const text = typeof b.text === 'string' ? b.text.trim() : '';
+    if (!text) throw new StaffError(400, 'Type a question first.');
+    if (text.length > 2000) throw new StaffError(400, 'That message is too long.');
+    const chat = testChat(c);
+    if (providerSet() !== true) throw new StaffError(409, 'Choose an AI model in Settings first. Test chats use the same model as customers.');
+    if (!testchat.withinLimit(db, c.user.id, clock())) throw new StaffError(429, 'That is ' + testchat.SENDS_PER_HOUR + ' test messages this hour. Please try again later.');
+    return testchat.send(db, getProvider(), chat, { text, now: at() });
+  });
+  add('POST', '/test-chats/:id/delete', 'staff', async (c) => {
+    await readBody(c.request, []);
+    testChat(c);
+    testchat.remove(db, c.id);
+    return { deleted: true };
+  });
 
   // ---- price list
   add('GET', '/price-list', 'staff', () => ({ currency: settings.getSettings(db).currency, rows: store.getPriceList(db) }));

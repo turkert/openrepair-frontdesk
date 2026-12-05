@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { createDb } = require('../src/db.js');
+const { createDb, MIGRATIONS } = require('../src/db.js');
 const { nodeDriver } = require('../src/drivers/node.js');
 const { durableDriver } = require('../src/drivers/durable.js');
 const appMod = require('../src/app.js');
@@ -98,7 +98,7 @@ test('health reports the parts check, the database and the assistant', async () 
   assert.deepEqual(h.data.parts.placements, ['booking_part_link', 'inbox_parts_panel']);
   assert.equal(h.data.parts.staff_app_checked, true);
   assert.deepEqual(h.data.parts.problems, []);
-  assert.deepEqual(h.data.database, { ok: true, migration: 2 });
+  assert.deepEqual(h.data.database, { ok: true, migration: MIGRATIONS.length });
   assert.equal(h.data.assistant.provider_set, false);
   const short = await call('GET', '/health');
   assert.equal(short.status, 200);

@@ -156,6 +156,45 @@ function renderConversation(detail, { isAdmin = false } = {}) {
     '</section>';
 }
 
+// A staff test chat (src/testchat.js). Every lookup is listed with what it
+// found, and opens to show what came back; bookings, messages taken and handoffs
+// are marked as not saved.
+const LOOKUP_TEXT = Object.freeze({
+  get_hours: 'Opening hours', quote_repair: 'Price list', list_slots: 'Free times', book_repair: 'Booking',
+  check_status: 'Repair status', take_message: 'Message for staff', handoff: 'Pass to a person',
+});
+
+function renderTestMessage(m) {
+  if (m.role === 'tool') {
+    const r = (m.tool_result && m.tool_result.result) || {};
+    return '<div class="msg tool"><span class="meta">Looked up: ' + esc(LOOKUP_TEXT[m.tool_name] || m.tool_name) +
+      (r.outcome ? ' &middot; ' + esc(r.outcome) : '') + (m.not_saved ? ' &middot; <strong>test only, not saved</strong>' : '') + '</span>' +
+      '<details><summary>What it got back</summary><pre>' + esc(JSON.stringify(m.tool_result, null, 2)) + '</pre></details></div>';
+  }
+  if (m.role === 'system') return '<div class="msg system"><span class="meta">Reply check</span>' + esc(m.text) + '</div>';
+  return renderMessage(m);
+}
+
+function renderTestChat(detail, { ready = true } = {}) {
+  const list = '<p class="small muted">Ask what a customer would ask. Answers use your price list, hours, settings and AI model, and go through the same reply check. ' +
+    'Nothing is sent to customers, and test bookings and messages are not saved. Test chats are deleted after a day.</p>';
+  if (!detail) {
+    return '<section class="card" aria-labelledby="test-title"><h2 id="test-title">Test chat</h2>' + list +
+      (ready ? '' : '<p class="notice">Choose an AI model in Settings first. Test chats use the same model as customers.</p>') +
+      '<div class="actions"><button type="button" class="btn primary" data-action="test-start">Start a test chat</button></div></section>';
+  }
+  const t = detail.test_chat;
+  return '<section class="card" aria-labelledby="test-title"><div class="actions"><h2 id="test-title">Test chat</h2>' + pill(t.status) + '</div>' + list +
+    (t.status === 'needs_human' ? '<p class="notice">In a real chat this would now wait for staff. You can keep testing.</p>' : '') +
+    '<div class="msgs" aria-live="polite">' + detail.messages.map(renderTestMessage).join('') + '</div>' +
+    '<form data-form="test-send" data-id="' + esc(t.id) + '"><label for="test-text">Ask as a customer</label>' +
+    '<textarea id="test-text" name="text" maxlength="2000" required placeholder="For example: how much for a Galaxy S23 screen?"></textarea>' +
+    '<div class="actions"><button class="btn primary" type="submit">Send</button>' +
+    '<button type="button" class="btn" data-action="test-start">New test chat</button>' +
+    '<button type="button" class="btn danger" data-action="test-delete" data-id="' + esc(t.id) + '">Delete this test chat</button></div></form>' +
+    '</section>';
+}
+
 function renderUsers(users, me) {
   return '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th></th></tr></thead><tbody>' +
     users.map((u) => '<tr><td>' + esc(u.name) + '</td><td>' + esc(u.email) + '</td>' +
@@ -366,7 +405,7 @@ function renderPreview(p) {
 
 // ------------------------------------------------------------------ browser app
 
-const STATE = { me: null, shop: '', view: 'inbox', selected: null, list: [], filter: 'active', health: null, golive: null, timer: null, upload: null };
+const STATE = { me: null, shop: '', view: 'inbox', selected: null, list: [], filter: 'active', health: null, golive: null, timer: null, upload: null, testChat: null };
 
 async function api(method, url, body) {
   const init = { method, credentials: 'same-origin', headers: {} };
@@ -441,7 +480,7 @@ function showAuth(status) {
 }
 
 function shell() {
-  const nav = [['inbox', 'Inbox'], ['messages', 'Messages taken'], ['bookings', 'Bookings']];
+  const nav = [['inbox', 'Inbox'], ['messages', 'Messages taken'], ['bookings', 'Bookings'], ['test', 'Test chat']];
   if (STATE.me && STATE.me.role === 'admin') nav.push(['settings', 'Settings'], ['team', 'Staff accounts']);
   return '<header class="bar"><h1>' + esc(STATE.shop || 'Front Desk') + '</h1><nav aria-label="Main">' +
     nav.map(([k, label]) => '<a href="#/' + k + '"' + (STATE.view === k ? ' aria-current="page"' : '') + '>' + esc(label) + '</a>').join('') +
@@ -512,15 +551,28 @@ async function viewTeam() {
     '<button class="btn primary" type="submit">Add</button></div></form></section>';
 }
 
+async function viewTest() {
+  let detail = null;
+  if (!STATE.testChat) {
+    const r = await staffGet('/test-chats');
+    if (r.test_chats.length) STATE.testChat = r.test_chats[0].id;
+  }
+  if (STATE.testChat) {
+    try { detail = await staffGet('/test-chats/' + STATE.testChat); } catch (e) { STATE.testChat = null; }
+  }
+  const ready = !(STATE.golive && (STATE.golive.missing || []).some((m) => m.key === 'ai_provider'));
+  return renderTestChat(detail, { ready });
+}
+
 async function viewSettings() {
   STATE.upload = null;
   return notices() + renderSettings(await staffGet('/settings'));
 }
 
-const VIEWS = { inbox: viewInbox, messages: viewMessages, bookings: viewBookings, settings: viewSettings, team: viewTeam };
+const VIEWS = { inbox: viewInbox, messages: viewMessages, bookings: viewBookings, test: viewTest, settings: viewSettings, team: viewTeam };
 
 function readRoute() {
-  const m = /^#\/(inbox|messages|bookings|settings|team)(?:\/(\d+))?$/.exec(location.hash);
+  const m = /^#\/(inbox|messages|bookings|test|settings|team)(?:\/(\d+))?$/.exec(location.hash);
   if (!m) return false;
   STATE.view = m[1];
   if (m[1] === 'inbox') STATE.selected = m[2] || null;
@@ -609,6 +661,15 @@ const FORMS = {
     const box = $('#reply-text');
     if (box) box.focus();
   },
+  async 'test-send'(form) {
+    const text = form.elements.text.value.trim();
+    if (!text) return;
+    await staffPost('/test-chats/' + form.dataset.id + '/send', { text });
+    form.elements.text.value = '';
+    await render();
+    const box = $('#test-text');
+    if (box) box.focus();
+  },
   async 'parts-search'(form) {
     const r = await staffPost('/parts/search', { q: form.elements.q.value });
     const link = safeLink(r.order_url);
@@ -682,6 +743,19 @@ const ACTIONS = {
     location.hash = '#/inbox';
     await render();
   },
+  'test-start': async () => {
+    const r = await staffPost('/test-chats');
+    STATE.testChat = r.test_chat.id;
+    await render();
+    const box = $('#test-text');
+    if (box) box.focus();
+  },
+  'test-delete': async (el) => {
+    await staffPost('/test-chats/' + el.dataset.id + '/delete');
+    STATE.testChat = null;
+    toast('Test chat deleted.');
+    await render();
+  },
   'retention-run': async () => {
     const r = await staffPost('/retention/run');
     toast('Clean up done: ' + r.cleanup.conversations + ' old conversations deleted.');
@@ -739,7 +813,7 @@ function start() {
 if (typeof document !== 'undefined') start();
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    esc, safeLink, pill, renderGoLive, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
+    esc, safeLink, pill, renderGoLive, renderTestChat, renderTestMessage, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
     WEEKDAYS, commaList, lineList, formatCanned, parseCanned, formatClosures, parseClosures, hoursByDay, readHoursForm, readSettingsForm, renderSettings, renderPreview,
   };
 }

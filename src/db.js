@@ -86,6 +86,20 @@ const MIGRATIONS = Object.freeze([
   `
   CREATE TABLE app_secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `,
+  // 3: staff test chats (src/testchat.js). Kept apart from conversations so a
+  // test never shows in the inbox, an export, a webhook or a customer count.
+  `
+  CREATE TABLE test_chats (
+    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'needs_human')),
+    unknown_count INTEGER NOT NULL DEFAULT 0, started_at TEXT NOT NULL, last_at TEXT NOT NULL);
+  CREATE TABLE test_messages (
+    id INTEGER PRIMARY KEY, test_chat_id INTEGER NOT NULL REFERENCES test_chats(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('customer', 'assistant', 'tool', 'system')),
+    body TEXT NOT NULL DEFAULT '', tool_name TEXT, tool_result TEXT, created_at TEXT NOT NULL);
+  CREATE INDEX idx_test_chats_user ON test_chats(user_id, id);
+  CREATE INDEX idx_test_messages_chat ON test_messages(test_chat_id, id);
+  `,
 ]);
 
 // SQLite cannot bind undefined or booleans; normalise once here for every driver.

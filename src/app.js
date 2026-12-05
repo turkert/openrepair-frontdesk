@@ -34,6 +34,7 @@ const { createAuth } = require('./auth');
 const { createStaffApi } = require('./staff');
 const golive = require('./golive');
 const privacy = require('./privacy');
+const testchat = require('./testchat');
 
 const SECURITY_HEADERS = Object.freeze({
   'X-Content-Type-Options': 'nosniff',
@@ -179,7 +180,7 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
   const auth = createAuth(db, { setupCode, iterations: passwordIterations, now: clock });
   const getProvider = () => (typeof provider === 'function' ? provider() : provider) || NO_PROVIDER;
   const providerSet = () => !getProvider().notSetUp;
-  const staff = createStaffApi({ db, auth, clock, providerSet });
+  const staff = createStaffApi({ db, auth, clock, providerSet, getProvider });
 
   // The startup self check, kept for the health route.
   let startup;
@@ -303,10 +304,14 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
   }
 
   // The daily clean up: deletes conversations older than the shop's
-  // retention_days setting (see src/privacy.js). src/worker.mjs runs it from the
-  // Durable Object alarm; more is true when another pass is needed soon.
+  // retention_days setting (see src/privacy.js) and staff test chats older than
+  // a day (src/testchat.js). src/worker.mjs runs it from the Durable Object
+  // alarm; more is true when another pass is needed soon.
   function housekeeping(nowMs) {
-    return privacy.prune(db, nowMs == null ? clock() : nowMs);
+    const at = nowMs == null ? clock() : nowMs;
+    const out = privacy.prune(db, at);
+    out.test_chats = testchat.prune(db, at);
+    return out;
   }
 
   return Object.freeze({ handle, health, auth, housekeeping });
