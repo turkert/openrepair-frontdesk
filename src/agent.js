@@ -19,6 +19,12 @@
 // The model never sees the part a booking needs or its order link: every tool
 // result passes through parts.withoutPart before it is stored or sent. The part
 // stays on the staff side (bookings list and inbox).
+//
+// A turn runs against a thread: a customer conversation (liveThread below) or
+// a staff test chat (src/testchat.js). A test chat goes through the same
+// prompt, tools and reply guard, but skips the go-live check, and its bookings,
+// messages taken and handoffs are checked and answered without being saved, so
+// nothing reaches the inbox, the bookings list or a customer.
 
 const parts = require('./parts');
 const pricelist = require('./pricelist');
@@ -77,8 +83,18 @@ function hoursResult(db, settings, now) {
   return out;
 }
 
+// A test chat's book_repair: every check a real booking makes, and the same
+// answer, but nothing is written and the booking id is TEST.
+function testBooking(db, request, now) {
+  const plan = slots.planBooking(store.bookingInput(db, now), request);
+  if (plan.outcome !== 'booked') return plan;
+  const { conversation_id, ...booking } = plan.booking;
+  return { outcome: 'booked', booking: { id: 'TEST', ...booking }, text: plan.booking.text };
+}
+
 // Runs one tool. Never throws for bad input from the model: it returns an
-// error result the model can read. ctx: { conversation_id, contact_id, now }.
+// error result the model can read. ctx: { conversation_id, contact_id, now, test }.
+// With test set, nothing is written: see testBooking and take_message below.
 function runTool(db, name, args, ctx = {}) {
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   const now = nowIso(ctx.now);
@@ -100,11 +116,12 @@ function runTool(db, name, args, ctx = {}) {
       case 'book_repair': {
         const device = str(a.device, 80);
         const repair = str(a.repair, 80);
-        result = store.createBooking(db, {
+        const request = {
           name: a.name, phone: a.phone, device, repair, starts_at: str(a.starts_at, 40),
           minutes: listedMinutes(store.getPriceList(db), device, repair, settings),
           conversation_id: ctx.conversation_id, contact_id: ctx.contact_id,
-        }, now);
+        };
+        result = ctx.test ? testBooking(db, { ...request, conversation_id: 'test-' + ctx.conversation_id }, now) : store.createBooking(db, request, now);
         break;
       }
       case 'check_status': {
@@ -116,12 +133,18 @@ function runTool(db, name, args, ctx = {}) {
         break;
       }
       case 'take_message': {
+        if (ctx.test) {
+          if (!str(a.message, 2000)) throw new Error('A message needs some text.');
+          result = { outcome: 'taken', id: 'TEST' };
+          break;
+        }
         const m = store.takeMessage(db, { conversation_id: ctx.conversation_id, name: a.name, contact: a.contact, body: a.message }, now);
         result = { outcome: 'taken', id: 'M' + m.id };
         break;
       }
       case 'handoff':
-        if (ctx.conversation_id != null) store.setConversationStatus(db, ctx.conversation_id, 'needs_human', 'assistant', now);
+        if (typeof ctx.onHandoff === 'function') ctx.onHandoff();
+        else if (ctx.conversation_id != null) store.setConversationStatus(db, ctx.conversation_id, 'needs_human', 'assistant', now);
         result = { outcome: 'ok' };
         break;
       default:
@@ -203,8 +226,7 @@ function modelHistory(stored) {
   return out;
 }
 
-function guardContext(db, settings, stored, conversation, now) {
-  const contact = conversation.contact_id == null ? null : db.get('SELECT phone FROM contacts WHERE id = ?', conversation.contact_id);
+function guardContext(db, settings, stored, thread, now) {
   return {
     toolResults: stored.filter((m) => m.role === 'tool' && m.tool_result)
       .map((m) => ({ tool: m.tool_name, args: m.tool_result.args || {}, result: m.tool_result.result || {} })),
@@ -212,7 +234,7 @@ function guardContext(db, settings, stored, conversation, now) {
       ...settings.canned_answers.map((c) => c.answer)].filter(Boolean),
     deviceNames: [...new Set(store.getPriceList(db).map((r) => r.device))],
     shopPhone: settings.shop_phone,
-    customerPhone: contact && contact.phone,
+    customerPhone: thread.contactPhone(),
     timezone: settings.timezone,
     now,
   };
@@ -254,6 +276,28 @@ function stepper(onStep) {
   };
 }
 
+// A customer conversation as a thread for runTurn.
+function liveThread(db, id) {
+  const conversation = store.getConversation(db, id);
+  if (!conversation) throw new Error('No such conversation: ' + id);
+  return {
+    id: conversation.id,
+    test: false,
+    contact_id: conversation.contact_id,
+    get: () => store.getConversation(db, conversation.id),
+    add: (msg, at) => store.addMessage(db, conversation.id, msg, at),
+    messages: () => store.getMessages(db, conversation.id),
+    setStatus: (status, at) => store.setConversationStatus(db, conversation.id, status, 'assistant', at),
+    bumpUnknown: () => db.run('UPDATE conversations SET unknown_count = unknown_count + 1 WHERE id = ?', conversation.id),
+    takeMessage: (body, at) => store.takeMessage(db, { conversation_id: conversation.id, body }, at),
+    contactPhone: () => {
+      if (conversation.contact_id == null) return undefined;
+      const c = db.get('SELECT phone FROM contacts WHERE id = ?', conversation.contact_id);
+      return c ? c.phone : undefined;
+    },
+  };
+}
+
 // Handles one customer message. Returns { reply, ok, status, rounds, usage }.
 // reply is null when staff have the conversation.
 // onStep, if given, hears { step: 'thinking' } before each model call,
@@ -261,35 +305,44 @@ function stepper(onStep) {
 // the reply guard. The reply itself is only ever returned after the guard.
 async function handleMessage(db, provider, { conversation_id, text, now, onStep }) {
   assertProvider(provider);
+  return runTurn(db, provider, liveThread(db, conversation_id), { text, now, onStep });
+}
+
+// One message in, one checked reply out, on any thread.
+async function runTurn(db, provider, thread, { text, now, onStep }) {
+  assertProvider(provider);
   const step = stepper(onStep);
   const at = nowIso(now);
-  const conversation = store.getConversation(db, conversation_id);
-  if (!conversation) throw new Error('No such conversation: ' + conversation_id);
+  const conversation = thread.get();
+  if (!conversation) throw new Error('No such conversation: ' + thread.id);
   const body = String(text == null ? '' : text).trim().slice(0, 2000);
-  store.addMessage(db, conversation.id, { role: 'customer', body }, at);
+  thread.add({ role: 'customer', body }, at);
   const settings = settingsStore.getSettings(db);
   const usage = { input: 0, output: 0 };
   const done = (reply, ok, rounds) => {
-    if (reply != null) store.addMessage(db, conversation.id, { role: 'assistant', body: reply }, at);
-    return { reply, ok, status: store.getConversation(db, conversation.id).status, rounds, usage };
+    if (reply != null) thread.add({ role: 'assistant', body: reply }, at);
+    return { reply, ok, status: thread.get().status, rounds, usage };
   };
 
   if (conversation.status === 'staff' || conversation.status === 'closed') return done(null, true, 0);
-  const live = golive.check(db, { providerSet: !provider.notSetUp });
+  // A staff test chat skips the go-live check, so staff can try the assistant
+  // before customers ever reach it.
+  const live = thread.test ? { ready: true } : golive.check(db, { providerSet: !provider.notSetUp });
   if (!live.ready) {
     if (conversation.status === 'needs_human') return done(golive.SETUP_FOLLOWUP, true, 0);
-    store.takeMessage(db, { conversation_id: conversation.id, body }, at);
-    store.setConversationStatus(db, conversation.id, 'needs_human', 'assistant', at);
+    thread.takeMessage(body, at);
+    thread.setStatus('needs_human', at);
     return done(golive.SETUP_REPLY, true, 0);
   }
   if (conversation.status !== 'needs_human' && settings.handoff_keywords.some((w) => wordIn(body, w))) {
-    store.setConversationStatus(db, conversation.id, 'needs_human', 'assistant', at);
+    thread.setStatus('needs_human', at);
     return done(HANDOFF_REPLY, true, 0);
   }
 
   const system = systemPrompt(settings);
-  const messages = modelHistory(store.getMessages(db, conversation.id));
-  const toolCtx = { conversation_id: conversation.id, contact_id: conversation.contact_id, now: at };
+  const messages = modelHistory(thread.messages());
+  const toolCtx = { conversation_id: thread.id, contact_id: thread.contact_id, now: at, test: thread.test };
+  if (thread.test) toolCtx.onHandoff = () => thread.setStatus('needs_human', at);
   const call = async (msgs, tools) => {
     step('thinking');
     const r = (await provider.chat({ system, messages: msgs, tools })) || {};
@@ -309,18 +362,17 @@ async function handleMessage(db, provider, { conversation_id, text, now, onStep 
       for (const c of calls) {
         if (STEP_TOPICS[c.name]) step('looking_up', STEP_TOPICS[c.name]);
         const result = TOOL_NAMES.includes(c.name) ? runTool(db, c.name, c.arguments, toolCtx) : { outcome: 'error', error: 'unknown_tool' };
-        store.addMessage(db, conversation.id, { role: 'tool', tool_name: c.name, tool_result: { args: c.arguments, result } }, at);
+        thread.add({ role: 'tool', tool_name: c.name, tool_result: { args: c.arguments, result } }, at);
         messages.push({ role: 'tool', tool_call_id: c.id, name: c.name, content: JSON.stringify(parts.withoutPart(result)) });
       }
     }
   } catch (e) {
-    store.addMessage(db, conversation.id, { role: 'system', body: 'AI provider error: ' + str(e && e.message, 300) }, at);
-    return finish(db, conversation, settings, guard.SAFE_REPLY, false, rounds, done, at);
+    thread.add({ role: 'system', body: 'AI provider error: ' + str(e && e.message, 300) }, at);
+    return finish(thread, settings, guard.SAFE_REPLY, false, rounds, done, at);
   }
-  if (!draft) return finish(db, conversation, settings, guard.SAFE_REPLY, false, rounds, done, at);
+  if (!draft) return finish(thread, settings, guard.SAFE_REPLY, false, rounds, done, at);
 
-  const stored = store.getMessages(db, conversation.id);
-  const ctx = guardContext(db, settings, stored, conversation, at);
+  const ctx = guardContext(db, settings, thread.messages(), thread, at);
   step('checking');
   let result;
   try {
@@ -330,28 +382,26 @@ async function handleMessage(db, provider, { conversation_id, text, now, onStep 
       return String(r.text == null ? '' : r.text).trim();
     }, ctx);
   } catch (e) {
-    store.addMessage(db, conversation.id, { role: 'system', body: 'AI provider error: ' + str(e && e.message, 300) }, at);
-    return finish(db, conversation, settings, guard.SAFE_REPLY, false, rounds, done, at);
+    thread.add({ role: 'system', body: 'AI provider error: ' + str(e && e.message, 300) }, at);
+    return finish(thread, settings, guard.SAFE_REPLY, false, rounds, done, at);
   }
   for (const b of result.blocked) {
-    store.addMessage(db, conversation.id, { role: 'system', body: 'Blocked draft: ' + b.text + ' (' + b.findings.map((f) => f.kind + ' "' + f.text + '"').join(', ') + ')' }, at);
+    thread.add({ role: 'system', body: 'Blocked draft: ' + b.text + ' (' + b.findings.map((f) => f.kind + ' "' + f.text + '"').join(', ') + ')' }, at);
   }
-  return finish(db, conversation, settings, result.text, result.ok, rounds, done, at);
+  return finish(thread, settings, result.text, result.ok, rounds, done, at);
 }
 
 // A reply that could not be answered counts toward the handoff limit.
-function finish(db, conversation, settings, reply, ok, rounds, done, at) {
+function finish(thread, settings, reply, ok, rounds, done, at) {
   if (!ok) {
-    db.run('UPDATE conversations SET unknown_count = unknown_count + 1 WHERE id = ?', conversation.id);
-    const c = store.getConversation(db, conversation.id);
-    if (c.status === 'open' && c.unknown_count >= settings.handoff_unknown_limit) {
-      store.setConversationStatus(db, conversation.id, 'needs_human', 'assistant', at);
-    }
+    thread.bumpUnknown();
+    const c = thread.get();
+    if (c.status === 'open' && c.unknown_count >= settings.handoff_unknown_limit) thread.setStatus('needs_human', at);
   }
   return done(reply, ok, rounds);
 }
 
 module.exports = Object.freeze({
   MAX_TOOL_ROUNDS, HANDOFF_REPLY, TOOLS, TOOL_NAMES, STEP_TOPICS, runTool, systemPrompt, openingLine, assertProvider,
-  modelHistory, startChat, handleMessage,
+  modelHistory, startChat, handleMessage, runTurn,
 });
