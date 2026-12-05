@@ -11,6 +11,8 @@ The app is designed for the Cloudflare free plan. The free plan has daily limits
 
 When the free AI allowance runs out for the day, the assistant cannot write replies. The customer gets the safe reply, the error shows in your staff inbox, and after the number of unanswered messages set in Settings the chat is passed to your staff. This lasts until the allowance resets, unless you are on a paid Cloudflare plan or use another AI provider with your own key.
 
+Staff test chats use the same AI model and the same allowance as customer chats. Each staff member can send up to 100 test messages an hour.
+
 How many chats the free allowance covers depends on the model and on how long the chats are. We have not measured it on real shop traffic yet, so we do not give a number here.
 
 ## AI model

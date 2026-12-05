@@ -20,6 +20,7 @@ OpenRepair Front Desk is a free, open source AI receptionist for independent pho
 | src/guard.js | The reply guard that checks every assistant reply against shop data |
 | src/pricelist.js, src/slots.js | Price list parsing and matching, booking slot rules |
 | src/store.js, src/settings.js, src/privacy.js | Data access, the closed settings list, export, delete and clean up |
+| src/golive.js, src/testchat.js | The go-live check, and staff test chats that never reach customers |
 | src/auth.js, src/staff.js | Staff sign in and the staff API |
 | src/connectors/ | The connector registry and the AI provider connectors |
 | src/db.js, src/drivers/ | Migrations and SQLite drivers for Node.js and Durable Objects |

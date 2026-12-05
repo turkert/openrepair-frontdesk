@@ -18,6 +18,8 @@ Every value is checked on the server. If one value is wrong, nothing in that for
 
 The assistant only starts answering on its own once four things are done: an AI model is chosen, a price list is uploaded, opening hours are added, and the first message that says it is an automated assistant has been read and saved (saving it unchanged is fine). Until then, every new chat gets a short reply that the team will get back to them, the message is kept under Messages taken, and the chat waits for a person in the inbox. The AI model is not asked anything. The inbox and Settings pages list what is still missing. This check cannot be switched off. If the price list or hours are later removed, the assistant goes back to taking messages.
 
+You can try the assistant before then. Choose an AI model, then open Test chat in the staff app and ask what a customer would ask. Test chats skip this check, use your current price list, hours and settings, and never reach customers.
+
 ## Price list CSV
 
 Columns: `device` and `repair` are needed. `brand`, `price`, `price_max`, `minutes`, `in_stock` (yes or no) and `notes` are optional. Up to 5,000 rows. Any other column is ignored and listed in the preview.

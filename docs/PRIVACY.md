@@ -16,7 +16,7 @@ Exports hold your shop's own data. The parts panel and the part link on each boo
 ## Delete
 
 - One conversation: open it and choose Delete conversation (admins only). Its messages and the messages taken in it are deleted. Bookings made in it are kept as business records and simply no longer point to the chat. The customer's contact details are deleted too when nothing else refers to them. If the customer opens the chat widget again, they start a new chat.
-- All conversations: Settings, Conversations and privacy, type DELETE ALL and confirm (admins only). Every conversation, message and message taken is deleted. Bookings, the price list, opening hours, settings and staff accounts stay.
+- All conversations: Settings, Conversations and privacy, type DELETE ALL and confirm (admins only). Every conversation, message, message taken and staff test chat is deleted. Bookings, the price list, opening hours, settings and staff accounts stay.
 
 Deleting cannot be undone. Download first if you need a copy. Each delete is noted in the app's own audit log with the conversation number only.
 
@@ -28,6 +28,8 @@ Set "Delete conversations after this many days without a message" in Settings (7
 - handled messages taken outside a chat that are older than that,
 - missed call records older than that,
 - contact details that nothing refers to any more.
+
+Staff test chats are kept apart from customer conversations, are not in any download, and are deleted after a day without a message. Each staff member keeps at most five.
 
 A conversation with a message taken that nobody has handled yet is kept until it is handled, unhandled messages taken are never removed by the clean up, and bookings are kept. Admins can run the clean up at once with Clean up now.
 
