@@ -23,6 +23,7 @@ A free, open source AI receptionist for independent phone repair shops. It answe
 - The assistant tells every customer it is an automated assistant. You can reword that line, but not remove it.
 - Staff app: inbox, take over a chat, reply, hand back, close, messages taken, bookings, staff accounts with admin and staff roles.
 - Settings for everything the assistant does: shop details, opening hours with split days and closed dates, price list upload with a preview, greeting, tone, ready answers, handoff words, booking rules and the AI model.
+- Live prices, bookings and repair status from your own [OpenRepairPOS](https://github.com/turkert/openrepairpos) if you use it, or from a price list you upload. See [docs/CONNECTORS.md](docs/CONNECTORS.md).
 - Your choice of AI model: Workers AI in your own Cloudflare account by default, any OpenAI compatible service, or Anthropic, with your own key.
 - Download conversations as JSON or CSV, delete one or all, and automatic clean up after a number of days you choose. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -30,7 +31,6 @@ A free, open source AI receptionist for independent phone repair shops. It answe
 
 These are not available yet.
 
-- Repair status from OpenRepairPOS, and live prices and bookings from your POS.
 - Missed call text back, two way SMS, WhatsApp, booking reminders.
 - Webhooks, an API and an MCP server.
 - Voice calls with transfer to a person.

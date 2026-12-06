@@ -6,6 +6,8 @@ All notable changes to OpenRepair Front Desk. Newest first.
 
 First code in the repository. Not released yet.
 
+- Connect your OpenRepairPOS: the assistant quotes live POS prices, books into POS appointments and checks repairs by tracking code. Settings has a Test connection button. If the POS does not answer, the assistant offers to take a message.
+- Repair status now returns only the status and the ready date.
 - Test chat for staff: try the assistant as a customer would, see what it looked up and what the reply check blocked, with nothing sent to customers and nothing saved as a booking or message. Works before going live.
 - Go-live check: the assistant only takes messages and passes chats to staff until an AI model, a price list, opening hours and the first message are saved. The inbox and Settings list what is missing.
 - Website chat widget that quotes from the shop's price list, offers booking times, books repairs, takes messages and hands chats to staff, with a progress line while it looks things up.

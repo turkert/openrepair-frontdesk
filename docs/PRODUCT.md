@@ -35,6 +35,7 @@ The project does not host shops, store their data or charge for anything.
 - Staff app: sign in, owner setup with an optional setup code, inbox with filters, take over, reply, hand back, close, messages taken, bookings with the part needed and its order link, parts panel, staff accounts with admin and staff roles, health banner.
 - Settings: shop details, opening hours with split days, closed dates, price list CSV upload with preview and CSV download, greeting, disclosure, tone, ready answers, extra instructions, handoff words and topics, after hours behaviour, booking rules, AI provider, model and key, conversation retention.
 - AI providers: Workers AI (default), any OpenAI compatible service, Anthropic.
+- OpenRepairPOS as the data source, chosen in Settings: live prices, bookings into POS appointments, and repair status by tracking code (status and ready date only). If the POS does not answer, the assistant offers to take a message. See docs/CONNECTORS.md.
 - Conversations: download one or all as JSON or CSV, delete one or all, daily automatic clean up after the chosen number of days.
 - Health check at /health and /api/health.
 
@@ -42,7 +43,6 @@ The project does not host shops, store their data or charge for anything.
 
 Do not claim these as available. Public wording: "We're working on it." Never give dates.
 
-- Repair status lookups from repair tickets, and a connection to OpenRepairPOS.
 - Missed call text back.
 - Two way SMS, WhatsApp, booking reminders.
 - Webhooks, an API and an MCP server.

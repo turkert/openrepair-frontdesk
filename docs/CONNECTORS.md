@@ -26,7 +26,22 @@ Bookings are kept in the app with your own slot rules. Calendar feeds and calend
 
 ## Data source
 
-Where prices, bookings and repair status come from. Today that is the price list you upload. OpenRepairPOS as a live data source through its MCP endpoint: we're working on it.
+Where prices, bookings and repair status come from. There are two to choose from in Settings, under Prices, bookings and repair status.
+
+- The price list you upload (the default).
+- Your own [OpenRepairPOS](https://github.com/turkert/openrepairpos). Type the address you open your POS at and an API key made in OpenRepairPOS under Settings, AI and API, save, then press Test connection. It should show your shop name.
+
+With OpenRepairPOS connected:
+
+- Prices come live from the POS price list. The POS narrows the list, then the same matching and formatting as an uploaded price list picks the answer, so the AI model never matches or writes a price itself.
+- Booking times follow the opening hours and booking rules in Front Desk, and appointments already in the POS take their place in a slot. A booking is made in the POS and also shows in Front Desk with the part needed. If the POS refuses it or does not answer, nothing is booked and the customer is not told it is.
+- Repair status uses the tracking code from the POS tracking link. Only the status and the ready date are used.
+- If the POS does not answer, the assistant says it cannot check right now and offers to take a message. It never guesses.
+- A staff test chat checks bookings against the POS but books nothing there.
+
+How it talks to the POS: prices, appointments and the connection test go through the POS MCP endpoint (/mcp) with the key in a header. Repair status uses the POS public tracking address (/api/track/ followed by the code), the same one your customers use on the POS tracking page, because the MCP tools look tickets up by number and return customer details the assistant must never see. Nothing else is read: from the shop information the POS sends, only the name, phone, address, hours and currency are kept.
+
+Known limits: the POS sends at most 10 price rows per question, so a model with very many listed repairs may need the customer to name the repair. Opening hours are not read from the POS, because the POS keeps them as free text; add them in Front Desk.
 
 ## Adding a connector
 
