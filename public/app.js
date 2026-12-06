@@ -333,6 +333,16 @@ function renderSettings(view) {
     (keySet ? '<label class="small"><input type="checkbox" name="ai_api_key_clear"> Remove the saved key</label>' : '') +
     '<div class="actions"><button class="btn primary" type="submit">Save AI model</button></div></form></section>';
 
+  const posKeySet = s.pos_api_key === 'set';
+  const source = '<section class="card" aria-labelledby="set-source"><h2 id="set-source">Prices, bookings and repair status</h2>' +
+    '<p class="small muted">Use the price list above, or connect your OpenRepairPOS so the assistant quotes your live POS prices, books into your POS appointments and checks repairs by their tracking code. Opening hours and booking rules stay on this page.</p><form data-form="settings">' +
+    field('data_source', 'Where the assistant looks', select('data_source', s.data_source, [['standalone', 'The price list on this page'], ['openrepairpos', 'My OpenRepairPOS']])) +
+    field('pos_url', 'OpenRepairPOS address', textInput('pos_url', s.pos_url, ' maxlength="300" placeholder="https://"'), 'The address you open your POS at. It starts with https://.') +
+    field('pos_api_key', 'OpenRepairPOS API key', '<input id="s-pos_api_key" name="pos_api_key" data-type="secret" type="password" autocomplete="off" maxlength="200" placeholder="' + (posKeySet ? 'Saved. Leave empty to keep it.' : 'Not set') + '">', 'Make one in OpenRepairPOS under Settings, AI and API. It is stored in your own Cloudflare account and is never shown again.') +
+    (posKeySet ? '<label class="small"><input type="checkbox" name="pos_api_key_clear"> Remove the saved key</label>' : '') +
+    '<div class="actions"><button class="btn primary" type="submit">Save</button><button type="button" class="btn" data-action="pos-test">Test connection</button></div></form>' +
+    '<div id="pos-test-result" aria-live="polite"></div></section>';
+
   const booking = '<section class="card" aria-labelledby="set-booking"><h2 id="set-booking">Booking rules</h2><form data-form="settings"><div class="row">' +
     field('slot_step_minutes', 'Start times every (minutes)', numberInput('slot_step_minutes', s.slot_step_minutes, 5, 240)) +
     field('default_repair_minutes', 'Repair length when the price list has none (minutes)', numberInput('default_repair_minutes', s.default_repair_minutes, 5, 1440)) +
@@ -364,14 +374,21 @@ function renderSettings(view) {
     '<p class="small muted">Deletes every conversation, message and message taken. Bookings, the price list and settings stay. This cannot be undone, so download first if you need a copy.</p>' +
     '<div class="actions"><button class="btn danger" type="submit">Delete all conversations</button></div></form></section>';
 
-  return '<div class="settings">' + shop + hours + prices + assistant + model + booking + privacy + '</div>';
+  return '<div class="settings">' + shop + hours + prices + source + assistant + model + booking + privacy + '</div>';
+}
+
+// The answer of the Test connection button. Escaped: it is text from the POS.
+function renderPosTest(r) {
+  if (!r || !r.ok) return '<p class="notice">Could not connect: ' + esc((r && r.error) || 'no answer') + '</p>';
+  const shop = r.shop || {};
+  return '<p>Connected to ' + esc(shop.name || 'your OpenRepairPOS') + '.' + (shop.hours ? ' Hours in the POS: ' + esc(shop.hours) + '.' : '') + '</p>';
 }
 
 // Reads one settings form into the object PUT /api/staff/settings expects.
 // fields: [{ name, type, value, checked }]. Only fields with a data-type count.
 function readSettingsForm(fields) {
   const out = {};
-  const clear = fields.some((f) => f.name === 'ai_api_key_clear' && f.checked);
+  const clear = (name) => fields.some((f) => f.name === name + '_clear' && f.checked);
   for (const f of fields) {
     if (!f.type) continue;
     const v = f.value == null ? '' : String(f.value);
@@ -379,7 +396,7 @@ function readSettingsForm(fields) {
     else if (f.type === 'comma') out[f.name] = commaList(v);
     else if (f.type === 'lines') out[f.name] = lineList(v);
     else if (f.type === 'canned') out[f.name] = parseCanned(v);
-    else if (f.type === 'secret') out[f.name] = clear ? '' : v.trim() === '' ? 'set' : v.trim();
+    else if (f.type === 'secret') out[f.name] = clear(f.name) ? '' : v.trim() === '' ? 'set' : v.trim();
     else out[f.name] = v;
   }
   return out;
@@ -756,6 +773,11 @@ const ACTIONS = {
     toast('Test chat deleted.');
     await render();
   },
+  'pos-test': async () => {
+    const box = document.getElementById('pos-test-result');
+    const r = await staffPost('/pos/test');
+    if (box) box.innerHTML = renderPosTest(r);
+  },
   'retention-run': async () => {
     const r = await staffPost('/retention/run');
     toast('Clean up done: ' + r.cleanup.conversations + ' old conversations deleted.');
@@ -814,6 +836,6 @@ if (typeof document !== 'undefined') start();
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     esc, safeLink, pill, renderGoLive, renderTestChat, renderTestMessage, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
-    WEEKDAYS, commaList, lineList, formatCanned, parseCanned, formatClosures, parseClosures, hoursByDay, readHoursForm, readSettingsForm, renderSettings, renderPreview,
+    WEEKDAYS, commaList, lineList, formatCanned, parseCanned, formatClosures, parseClosures, hoursByDay, readHoursForm, readSettingsForm, renderSettings, renderPreview, renderPosTest,
   };
 }

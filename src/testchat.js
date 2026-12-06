@@ -118,9 +118,9 @@ function withinLimit(db, userId, nowMs) {
 
 // One staff test message in, one checked reply out. Returns what runTurn
 // returns plus the new messages, lookups and notes included.
-async function send(db, provider, chat, { text, now, onStep }) {
+async function send(db, provider, chat, { text, now, onStep, fetch }) {
   const lastId = (db.get('SELECT MAX(id) AS id FROM test_messages WHERE test_chat_id = ?', chat.id).id) || 0;
-  const r = await agent.runTurn(db, provider, thread(db, chat.id), { text, now, onStep });
+  const r = await agent.runTurn(db, provider, thread(db, chat.id), { text, now, onStep, fetch });
   const fresh = getChat(db, chat.id);
   return {
     reply: r.reply, ok: r.ok, status: r.status, rounds: r.rounds, usage: r.usage,

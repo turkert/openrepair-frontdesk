@@ -174,13 +174,15 @@ function streamResponse(work) {
   });
 }
 
-function createApp({ db, provider, appScript, now, setupCode, passwordIterations } = {}) {
+// fetch: what the OpenRepairPOS data source calls the shop's POS with;
+// globalThis.fetch when not given. Tests pass a mock.
+function createApp({ db, provider, appScript, now, setupCode, passwordIterations, fetch: fetchFn } = {}) {
   if (!db) throw new Error('createApp needs a database');
   const clock = () => (now ? new Date(now()).getTime() : Date.now());
   const auth = createAuth(db, { setupCode, iterations: passwordIterations, now: clock });
   const getProvider = () => (typeof provider === 'function' ? provider() : provider) || NO_PROVIDER;
   const providerSet = () => !getProvider().notSetUp;
-  const staff = createStaffApi({ db, auth, clock, providerSet, getProvider });
+  const staff = createStaffApi({ db, auth, clock, providerSet, getProvider, fetch: fetchFn });
 
   // The startup self check, kept for the health route.
   let startup;
@@ -244,7 +246,7 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
       limit(db, 'chat:' + conversation.id, 86400000, LIMITS.send_per_chat_day, nowMs);
       const lastId = (db.get('SELECT MAX(id) AS id FROM messages WHERE conversation_id = ?', conversation.id).id) || 0;
       const run = async (onStep) => {
-        const r = await agent.handleMessage(db, getProvider(), { conversation_id: conversation.id, text, now: at, onStep });
+        const r = await agent.handleMessage(db, getProvider(), { conversation_id: conversation.id, text, now: at, onStep, fetch: fetchFn });
         return { reply: r.reply, status: r.status, messages: visible(db, conversation.id, lastId) };
       };
       // Every check above has run, so a refused message still gets a plain

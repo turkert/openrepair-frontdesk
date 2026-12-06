@@ -198,7 +198,9 @@ function getBooking(db, id) {
 }
 
 // What src/slots.js needs to plan a booking, read from the database.
-function bookingInput(db, now) {
+// extraBusy: bookings kept elsewhere (OpenRepairPOS appointments) that take a
+// place in a slot too, in the same shape as a booking row.
+function bookingInput(db, now, extraBusy) {
   const at = nowIso(now);
   const settings = settingsStore.getSettings(db);
   const slotSettings = {};
@@ -210,24 +212,39 @@ function bookingInput(db, now) {
     hours: getHours(db),
     closures: getClosures(db),
     bookings: db.all('SELECT * FROM bookings WHERE status != \'cancelled\' AND starts_at >= ? ORDER BY starts_at', since)
-      .map((r) => ({ ...r, conversation_id: r.conversation_id == null ? null : String(r.conversation_id) })),
+      .map((r) => ({ ...r, conversation_id: r.conversation_id == null ? null : String(r.conversation_id) }))
+      .concat(Array.isArray(extraBusy) ? extraBusy : []),
   };
 }
 
 // The book_repair write. The plan is made again inside the transaction, so two
 // customers cannot take the last place in the same slot.
+// request.source is 'standalone' (default) or 'pos'; request.busy is passed to
+// bookingInput as extraBusy.
 function createBooking(db, request, now) {
   return db.tx(() => {
     const req = { ...request, conversation_id: request.conversation_id == null ? '' : String(request.conversation_id) };
-    const plan = slots.planBooking(bookingInput(db, now), req);
+    const plan = slots.planBooking(bookingInput(db, now, request.busy), req);
     if (plan.outcome === 'already_booked') return { outcome: 'already_booked', booking: getBooking(db, plan.booking.id) };
     if (plan.outcome !== 'booked') return plan;
     const b = plan.booking;
     const r = db.run('INSERT INTO bookings (conversation_id, contact_id, name, phone, device, repair, starts_at, minutes, status, quoted_cents, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       b.conversation_id == null ? null : Number(b.conversation_id), request.contact_id ?? null, b.name, b.phone, b.device, b.repair,
-      b.starts_at, b.minutes, 'booked', Number.isInteger(request.quoted_cents) ? request.quoted_cents : null, 'standalone', nowIso(now));
+      b.starts_at, b.minutes, 'booked', Number.isInteger(request.quoted_cents) ? request.quoted_cents : null,
+      request.source === 'pos' ? 'pos' : 'standalone', nowIso(now));
     return { outcome: 'booked', booking: getBooking(db, r.lastInsertRowid), text: b.text };
   });
+}
+
+// The id OpenRepairPOS gave the same booking.
+function setBookingExternalId(db, id, externalId) {
+  db.run('UPDATE bookings SET external_id = ? WHERE id = ?', String(externalId), id);
+  return getBooking(db, id);
+}
+
+// Undoes a booking the shop system refused, so no customer is told it is booked.
+function removeBooking(db, id) {
+  db.run('DELETE FROM bookings WHERE id = ?', id);
 }
 
 function cancelBooking(db, id, actor, now) {
@@ -243,5 +260,5 @@ module.exports = Object.freeze({
   PRICE_FIELDS, getPriceList, savePriceList, getHours, saveHours, getClosures, saveClosures,
   upsertContact, startConversation, getConversation, setConversationStatus, addMessage, getMessages,
   takeMessage, listInboxMessages, markHandled,
-  listBookings, getBooking, bookingInput, createBooking, cancelBooking,
+  listBookings, getBooking, bookingInput, createBooking, cancelBooking, setBookingExternalId, removeBooking,
 });

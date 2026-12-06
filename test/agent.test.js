@@ -193,19 +193,19 @@ test('the handoff tool and take_message write for staff', async () => {
   assert.equal(m.conversation_id, id);
 });
 
-test('check_status finds a ticket by code only', () => {
+test('check_status finds a ticket by code only and returns only status and ready date', async () => {
   const db = shop();
-  db.run("INSERT INTO tickets (code, device, repair, status, ready_at, note) VALUES ('FX-1001', 'iPhone 13 Pro', 'battery', 'Ready for pickup', '2026-11-24', '')");
-  assert.equal(agent.runTool(db, 'check_status', { code: 'fx-1001' }).status, 'Ready for pickup');
-  assert.equal(agent.runTool(db, 'check_status', { code: '' }).outcome, 'not_found');
-  assert.equal(agent.runTool(db, 'check_status', { name: 'Ali', phone: '+905550000002' }).outcome, 'not_found');
+  db.run("INSERT INTO tickets (code, device, repair, status, ready_at, note) VALUES ('FX-1001', 'iPhone 13 Pro', 'battery', 'Ready for pickup', '2026-11-24', 'Customer said the phone was dropped')");
+  assert.deepEqual(await agent.runTool(db, 'check_status', { code: 'fx-1001' }), { outcome: 'found', code: 'fx-1001', status: 'Ready for pickup', ready_at: '2026-11-24' });
+  assert.equal((await agent.runTool(db, 'check_status', { code: '' })).outcome, 'not_found');
+  assert.equal((await agent.runTool(db, 'check_status', { name: 'Ali', phone: '+905550000002' })).outcome, 'not_found');
 });
 
-test('get_hours gives the week, upcoming closed dates and the shop contact', () => {
+test('get_hours gives the week, upcoming closed dates and the shop contact', async () => {
   const db = shop();
   settings.updateSettings(db, { shop_address: '1 Main St', shop_phone: '+90 212 000 0000' });
   store.saveClosures(db, [{ date: '2026-11-01', note: 'past' }, { date: '2026-12-25', note: 'Holiday' }]);
-  const h = agent.runTool(db, 'get_hours', {}, { now: NOW });
+  const h = await agent.runTool(db, 'get_hours', {}, { now: NOW });
   assert.equal(h.today, '2026-11-23');
   assert.equal(h.today_weekday, 'Monday');
   assert.equal(h.week[1].open, '09:00 to 18:00');
@@ -216,11 +216,11 @@ test('get_hours gives the week, upcoming closed dates and the shop contact', () 
 
 test('bad tool calls return an error result and never crash the turn', async () => {
   const db = shop();
-  assert.deepEqual(agent.runTool(db, 'order_part', {}), { outcome: 'error', error: 'unknown_tool' });
-  assert.equal(agent.runTool(db, 'book_repair', null).outcome, 'error');
-  assert.equal(agent.runTool(db, 'take_message', { message: ' ' }).outcome, 'error');
+  assert.deepEqual(await agent.runTool(db, 'order_part', {}), { outcome: 'error', error: 'unknown_tool' });
+  assert.equal((await agent.runTool(db, 'book_repair', null)).outcome, 'error');
+  assert.equal((await agent.runTool(db, 'take_message', { message: ' ' })).outcome, 'error');
   // A booking result straight from the tool already has no part in it.
-  const booked = agent.runTool(db, 'book_repair', { starts_at: '2026-11-24T10:00:00Z', device: 'Galaxy S23', repair: 'screen', name: 'Ali', phone: '+905550000002' }, { now: NOW });
+  const booked = await agent.runTool(db, 'book_repair', { starts_at: '2026-11-24T10:00:00Z', device: 'Galaxy S23', repair: 'screen', name: 'Ali', phone: '+905550000002' }, { now: NOW });
   assert.equal(booked.outcome, 'booked');
   assert.equal('part' in booked.booking, false);
   assert.equal(store.listBookings(db)[0].part.supplier, 'Parts4Cells');

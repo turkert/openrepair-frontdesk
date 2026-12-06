@@ -62,7 +62,7 @@ test('the disclosure can be reworded but not emptied', () => {
 
 test('secrets are stored but never shown, and the mask keeps the stored value', () => {
   const db = fresh();
-  assert.deepEqual([...st.SECRET_KEYS], ['ai_api_key']);
+  assert.deepEqual([...st.SECRET_KEYS], ['ai_api_key', 'pos_api_key']);
   const s = st.updateSettings(db, { ai_provider: 'openai_compatible', ai_api_key: 'sk-test-123' });
   assert.equal(s.ai_api_key, 'set');
   assert.equal(st.publicSettings(db).ai_api_key, 'set');

@@ -34,6 +34,7 @@ const settingsStore = require('./settings');
 const guard = require('./guard');
 const golive = require('./golive');
 const { CONTRACTS } = require('./connectors/registry');
+const pos = require('./connectors/openrepairpos');
 
 const MAX_TOOL_ROUNDS = 5;
 const MAX_HISTORY = 40;
@@ -86,69 +87,185 @@ function hoursResult(db, settings, now) {
 // A test chat's book_repair: every check a real booking makes, and the same
 // answer, but nothing is written and the booking id is TEST.
 function testBooking(db, request, now) {
-  const plan = slots.planBooking(store.bookingInput(db, now), request);
+  const plan = slots.planBooking(store.bookingInput(db, now, request.busy), request);
   if (plan.outcome !== 'booked') return plan;
   const { conversation_id, ...booking } = plan.booking;
   return { outcome: 'booked', booking: { id: 'TEST', ...booking }, text: plan.booking.text };
 }
 
+// ---------- OpenRepairPOS as the data source ----------
+
+const SOURCE_DOWN = 'The shop system did not answer. Say you cannot check this right now and offer to take a message.';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const shopDate = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+
+// A UTC instant as the shop's wall clock, YYYY-MM-DDTHH:MM, as the POS stores it.
+function localStamp(iso, tz) {
+  const p = {};
+  for (const { type, value } of new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso))) p[type] = value;
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+}
+
+// A POS wall clock time as a UTC instant, or null.
+function utcOf(local, tz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(local || ''));
+  if (!m) return null;
+  const ms = slots.wallToUtc({ y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) }, Number(m[4]) * 60 + Number(m[5]), tz);
+  return ms == null ? null : new Date(ms).toISOString();
+}
+
+// POS appointments from today to the booking horizon, as busy places for the
+// slot rules. Appointments this app booked itself are already in its own
+// bookings, so they are not counted twice. Phone numbers are left out: they
+// only fill a slot, they do not count toward a customer's booking limit.
+async function posBusy(db, source, settings, now) {
+  const nowMs = Date.parse(now);
+  const from = shopDate(nowMs, settings.timezone);
+  const to = shopDate(nowMs + (settings.horizon_days + 1) * DAY_MS, settings.timezone);
+  const own = new Set(db.all("SELECT external_id FROM bookings WHERE source = 'pos' AND external_id IS NOT NULL").map((r) => String(r.external_id)));
+  const out = [];
+  for (const a of await source.listSlots(from, to)) {
+    if (own.has(a.id)) continue;
+    const startsAt = utcOf(a.starts_local, settings.timezone);
+    if (!startsAt) continue;
+    out.push({ id: 'pos-' + a.id, conversation_id: null, phone: '', device: '', starts_at: startsAt, minutes: a.minutes || settings.default_repair_minutes, status: 'booked' });
+  }
+  return out;
+}
+
+// quote_repair from the POS: the POS narrows the list, then the same matching
+// and formatting as an uploaded price list picks the answer. If the device and
+// repair together find nothing, the device alone is tried, so the customer can
+// still be asked which model or told which repairs are listed.
+async function posQuote(source, device, repair, settings) {
+  let q = await source.quote(device, repair);
+  let r = pricelist.quoteRepair(q.rows, device, repair, { currency: q.currency || settings.currency });
+  if (r.outcome !== 'found') {
+    q = await source.quote(device, '');
+    const again = pricelist.quoteRepair(q.rows, device, repair, { currency: q.currency || settings.currency });
+    if (again.outcome !== 'not_found' || r.outcome === 'not_found') r = again;
+  }
+  return { result: r, rows: q.rows };
+}
+
+function minutesFrom(quote) {
+  if (!quote || quote.outcome !== 'found') return undefined;
+  const mins = [...new Set(quote.options.map((o) => o.minutes).filter((m) => Number.isInteger(m)))];
+  return mins.length === 1 ? mins[0] : undefined;
+}
+
+// book_repair with the POS: the place is taken here first (so two customers
+// cannot get the last one), then the POS stores the appointment. If the POS
+// refuses or does not answer, the booking here is removed and the customer is
+// not told it is booked.
+async function posBook(db, source, request, settings, now, test) {
+  const busy = await posBusy(db, source, settings, now);
+  if (test) return testBooking(db, { ...request, busy }, now);
+  const r = store.createBooking(db, { ...request, busy, source: 'pos' }, now);
+  if (r.outcome !== 'booked') return r;
+  try {
+    const appt = await source.book({
+      starts_local: localStamp(r.booking.starts_at, settings.timezone), minutes: r.booking.minutes,
+      name: r.booking.name, phone: r.booking.phone, device: r.booking.device, repair: r.booking.repair,
+    });
+    return { ...r, booking: store.setBookingExternalId(db, r.booking.id, appt.id) };
+  } catch (e) {
+    store.removeBooking(db, r.booking.id);
+    return { outcome: 'error', error: 'The shop system did not take the booking. Do not say it is booked. Offer to take a message.' };
+  }
+}
+
+// The data source for a turn: ctx.source when given (tests, staff test chat),
+// otherwise the one chosen in Settings. null means the uploaded price list.
+function sourceOf(ctx, settings) {
+  if (ctx.source !== undefined) return ctx.source;
+  return pos.sourceFor(settings, { fetch: ctx.fetch });
+}
+
 // Runs one tool. Never throws for bad input from the model: it returns an
-// error result the model can read. ctx: { conversation_id, contact_id, now, test }.
-// With test set, nothing is written: see testBooking and take_message below.
-function runTool(db, name, args, ctx = {}) {
+// error result the model can read. ctx: { conversation_id, contact_id, now,
+// test, source, fetch }. With test set, nothing is written: see testBooking and
+// take_message below. A shop system that does not answer gives an error result
+// that tells the model to offer a message, never a guess.
+async function runTool(db, name, args, ctx = {}) {
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   const now = nowIso(ctx.now);
   const settings = settingsStore.getSettings(db);
   let result;
   try {
-    switch (name) {
-      case 'get_hours':
-        result = hoursResult(db, settings, now);
-        break;
-      case 'quote_repair':
-        result = pricelist.quoteRepair(store.getPriceList(db), str(a.device, 80), str(a.repair, 80), { currency: settings.currency });
-        break;
-      case 'list_slots': {
-        const minutes = listedMinutes(store.getPriceList(db), str(a.device, 80), str(a.repair, 80), settings);
-        result = slots.listSlots({ ...store.bookingInput(db, now), date: str(a.date, 10), time: str(a.time, 8), minutes });
-        break;
-      }
-      case 'book_repair': {
-        const device = str(a.device, 80);
-        const repair = str(a.repair, 80);
-        const request = {
-          name: a.name, phone: a.phone, device, repair, starts_at: str(a.starts_at, 40),
-          minutes: listedMinutes(store.getPriceList(db), device, repair, settings),
-          conversation_id: ctx.conversation_id, contact_id: ctx.contact_id,
-        };
-        result = ctx.test ? testBooking(db, { ...request, conversation_id: 'test-' + ctx.conversation_id }, now) : store.createBooking(db, request, now);
-        break;
-      }
-      case 'check_status': {
-        const code = str(a.code, 40);
-        const t = code ? db.get('SELECT * FROM tickets WHERE code = ? COLLATE NOCASE', code) : null;
-        result = t
-          ? { outcome: 'found', code: t.code, device: t.device, repair: t.repair, status: t.status, ready_at: t.ready_at || '', notes: t.note }
-          : { outcome: 'not_found' };
-        break;
-      }
-      case 'take_message': {
-        if (ctx.test) {
-          if (!str(a.message, 2000)) throw new Error('A message needs some text.');
-          result = { outcome: 'taken', id: 'TEST' };
+    const needsSource = ['quote_repair', 'list_slots', 'book_repair', 'check_status'].includes(name);
+    let source = null;
+    if (needsSource) {
+      try { source = sourceOf(ctx, settings); } catch (e) { return { outcome: 'error', error: SOURCE_DOWN }; }
+    }
+    try {
+      switch (name) {
+        case 'get_hours':
+          result = hoursResult(db, settings, now);
+          break;
+        case 'quote_repair':
+          result = source
+            ? (await posQuote(source, str(a.device, 80), str(a.repair, 80), settings)).result
+            : pricelist.quoteRepair(store.getPriceList(db), str(a.device, 80), str(a.repair, 80), { currency: settings.currency });
+          break;
+        case 'list_slots': {
+          const device = str(a.device, 80);
+          const repair = str(a.repair, 80);
+          const minutes = source
+            ? (device && repair ? minutesFrom((await posQuote(source, device, repair, settings)).result) : undefined)
+            : listedMinutes(store.getPriceList(db), device, repair, settings);
+          const busy = source ? await posBusy(db, source, settings, now) : undefined;
+          result = slots.listSlots({ ...store.bookingInput(db, now, busy), date: str(a.date, 10), time: str(a.time, 8), minutes });
           break;
         }
-        const m = store.takeMessage(db, { conversation_id: ctx.conversation_id, name: a.name, contact: a.contact, body: a.message }, now);
-        result = { outcome: 'taken', id: 'M' + m.id };
-        break;
+        case 'book_repair': {
+          const device = str(a.device, 80);
+          const repair = str(a.repair, 80);
+          const request = {
+            name: a.name, phone: a.phone, device, repair, starts_at: str(a.starts_at, 40),
+            minutes: source ? minutesFrom((await posQuote(source, device, repair, settings)).result) : listedMinutes(store.getPriceList(db), device, repair, settings),
+            conversation_id: ctx.test ? 'test-' + ctx.conversation_id : ctx.conversation_id, contact_id: ctx.contact_id,
+          };
+          if (source) result = await posBook(db, source, request, settings, now, ctx.test);
+          else result = ctx.test ? testBooking(db, request, now) : store.createBooking(db, request, now);
+          break;
+        }
+        case 'check_status': {
+          // Status and ready date only (AGENTS.md rule 7), from either source.
+          const code = str(a.code, 40);
+          let t = null;
+          if (source) t = code ? await source.status(code) : null;
+          else {
+            const row = code ? db.get('SELECT * FROM tickets WHERE code = ? COLLATE NOCASE', code) : null;
+            t = row ? { status: row.status, ready_at: row.ready_at || '' } : null;
+          }
+          result = t ? { outcome: 'found', code, status: t.status, ready_at: t.ready_at || '' } : { outcome: 'not_found' };
+          break;
+        }
+        case 'take_message': {
+          if (ctx.test) {
+            if (!str(a.message, 2000)) throw new Error('A message needs some text.');
+            result = { outcome: 'taken', id: 'TEST' };
+            break;
+          }
+          const m = store.takeMessage(db, { conversation_id: ctx.conversation_id, name: a.name, contact: a.contact, body: a.message }, now);
+          result = { outcome: 'taken', id: 'M' + m.id };
+          break;
+        }
+        case 'handoff':
+          if (typeof ctx.onHandoff === 'function') ctx.onHandoff();
+          else if (ctx.conversation_id != null) store.setConversationStatus(db, ctx.conversation_id, 'needs_human', 'assistant', now);
+          result = { outcome: 'ok' };
+          break;
+        default:
+          result = { outcome: 'error', error: 'unknown_tool' };
       }
-      case 'handoff':
-        if (typeof ctx.onHandoff === 'function') ctx.onHandoff();
-        else if (ctx.conversation_id != null) store.setConversationStatus(db, ctx.conversation_id, 'needs_human', 'assistant', now);
-        result = { outcome: 'ok' };
-        break;
-      default:
-        result = { outcome: 'error', error: 'unknown_tool' };
+    } catch (e) {
+      // Errors from the shop system are not passed on word for word: they can
+      // carry text the model should not repeat.
+      if (source && needsSource) return { outcome: 'error', error: SOURCE_DOWN };
+      throw e;
     }
   } catch (e) {
     result = { outcome: 'error', error: str(e && e.message, 200) || 'failed' };
@@ -303,13 +420,16 @@ function liveThread(db, id) {
 // onStep, if given, hears { step: 'thinking' } before each model call,
 // { step: 'looking_up', topic } before each tool and { step: 'checking' } before
 // the reply guard. The reply itself is only ever returned after the guard.
-async function handleMessage(db, provider, { conversation_id, text, now, onStep }) {
+// source and fetch are for the data source (src/connectors/openrepairpos.js):
+// source replaces the one chosen in Settings (null for the price list), fetch
+// is what it calls the shop's POS with. Both are optional.
+async function handleMessage(db, provider, { conversation_id, text, now, onStep, source, fetch }) {
   assertProvider(provider);
-  return runTurn(db, provider, liveThread(db, conversation_id), { text, now, onStep });
+  return runTurn(db, provider, liveThread(db, conversation_id), { text, now, onStep, source, fetch });
 }
 
 // One message in, one checked reply out, on any thread.
-async function runTurn(db, provider, thread, { text, now, onStep }) {
+async function runTurn(db, provider, thread, { text, now, onStep, source, fetch }) {
   assertProvider(provider);
   const step = stepper(onStep);
   const at = nowIso(now);
@@ -341,7 +461,8 @@ async function runTurn(db, provider, thread, { text, now, onStep }) {
 
   const system = systemPrompt(settings);
   const messages = modelHistory(thread.messages());
-  const toolCtx = { conversation_id: thread.id, contact_id: thread.contact_id, now: at, test: thread.test };
+  const toolCtx = { conversation_id: thread.id, contact_id: thread.contact_id, now: at, test: thread.test, fetch };
+  if (source !== undefined) toolCtx.source = source;
   if (thread.test) toolCtx.onHandoff = () => thread.setStatus('needs_human', at);
   const call = async (msgs, tools) => {
     step('thinking');
@@ -361,7 +482,7 @@ async function runTurn(db, provider, thread, { text, now, onStep }) {
       messages.push({ role: 'assistant', content: String(r.text || ''), toolCalls: calls });
       for (const c of calls) {
         if (STEP_TOPICS[c.name]) step('looking_up', STEP_TOPICS[c.name]);
-        const result = TOOL_NAMES.includes(c.name) ? runTool(db, c.name, c.arguments, toolCtx) : { outcome: 'error', error: 'unknown_tool' };
+        const result = TOOL_NAMES.includes(c.name) ? await runTool(db, c.name, c.arguments, toolCtx) : { outcome: 'error', error: 'unknown_tool' };
         thread.add({ role: 'tool', tool_name: c.name, tool_result: { args: c.arguments, result } }, at);
         messages.push({ role: 'tool', tool_call_id: c.id, name: c.name, content: JSON.stringify(parts.withoutPart(result)) });
       }

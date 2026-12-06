@@ -234,17 +234,17 @@ test('test chats are limited per hour, kept to five per person, removed after a 
   assert.equal(count(c.db, 'test_chats'), 0);
 });
 
-test('runTool in test mode writes nothing and still answers like the real tool', () => {
+test('runTool in test mode writes nothing and still answers like the real tool', async () => {
   const db = notLiveShop();
   const ctx = { conversation_id: 7, now: new Date(NOW).toISOString(), test: true };
-  const b = agent.runTool(db, 'book_repair', { starts_at: '2026-11-24T10:00:00Z', device: 'Galaxy S23', repair: 'screen', name: 'Ali', phone: '+905550000002' }, ctx);
+  const b = await agent.runTool(db, 'book_repair', { starts_at: '2026-11-24T10:00:00Z', device: 'Galaxy S23', repair: 'screen', name: 'Ali', phone: '+905550000002' }, ctx);
   assert.equal(b.outcome, 'booked');
   assert.equal(b.booking.id, 'TEST');
   assert.equal(b.booking.minutes, 90);
   assert.equal(b.part, undefined);
   assert.equal(b.booking.part, undefined);
-  assert.deepEqual(agent.runTool(db, 'take_message', { message: 'call me' }, ctx), { outcome: 'taken', id: 'TEST' });
-  assert.equal(agent.runTool(db, 'take_message', { message: ' ' }, ctx).outcome, 'error');
+  assert.deepEqual(await agent.runTool(db, 'take_message', { message: 'call me' }, ctx), { outcome: 'taken', id: 'TEST' });
+  assert.equal((await agent.runTool(db, 'take_message', { message: ' ' }, ctx)).outcome, 'error');
   assert.equal(count(db, 'bookings'), 0);
   assert.equal(count(db, 'inbox_messages'), 0);
 });

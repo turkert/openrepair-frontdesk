@@ -38,6 +38,7 @@
 //   PUT  /api/staff/settings                     admin: change some settings, all checked first
 //   PUT  /api/staff/hours                        admin: replace the opening hours
 //   PUT  /api/staff/closures                     admin: replace the closed dates
+//   POST /api/staff/pos/test                     admin: ask the shop's OpenRepairPOS for its name and hours
 //   GET  /api/staff/golive                       what is still needed before the assistant answers customers
 //   GET  /api/staff/test-chats                   your own test chats (see src/testchat.js)
 //   POST /api/staff/test-chats                   start a test chat
@@ -58,6 +59,7 @@
 
 const parts = require('./parts');
 const store = require('./store');
+const pos = require('./connectors/openrepairpos');
 const settings = require('./settings');
 const pricelist = require('./pricelist');
 const golive = require('./golive');
@@ -188,7 +190,8 @@ function previewOut(db, plan) {
   };
 }
 
-function createStaffApi({ db, auth, clock, providerSet = () => false, getProvider = () => null }) {
+// fetch: what the OpenRepairPOS connection calls the shop's POS with (tests pass a mock).
+function createStaffApi({ db, auth, clock, providerSet = () => false, getProvider = () => null, fetch: fetchFn }) {
   const routes = [];
   const add = (method, path, access, fn) => {
     const keys = [];
@@ -402,6 +405,21 @@ function createStaffApi({ db, auth, clock, providerSet = () => false, getProvide
     return settingsView();
   });
 
+  // Uses the saved address and key, so staff save first, then test. The answer
+  // shows only what the POS calls the shop, so staff can see it is the right one.
+  add('POST', '/pos/test', 'admin', async (c) => {
+    await readBody(c.request, []);
+    const s = settings.getSettings(db);
+    if (!s.pos_url || !s.pos_api_key) throw new StaffError(400, 'Save the OpenRepairPOS address and API key first.');
+    let info;
+    try {
+      info = await pos.createOpenRepairPos({ url: s.pos_url, apiKey: s.pos_api_key, fetch: fetchFn }).shopInfo();
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || 'OpenRepairPOS did not answer.').slice(0, 200) };
+    }
+    return { ok: true, shop: info };
+  });
+
   // ---- go-live check: what is still needed before the assistant answers alone
   add('GET', '/golive', 'staff', () => golive.check(db, { providerSet: providerSet() === true }));
 
@@ -425,7 +443,7 @@ function createStaffApi({ db, auth, clock, providerSet = () => false, getProvide
     const chat = testChat(c);
     if (providerSet() !== true) throw new StaffError(409, 'Choose an AI model in Settings first. Test chats use the same model as customers.');
     if (!testchat.withinLimit(db, c.user.id, clock())) throw new StaffError(429, 'That is ' + testchat.SENDS_PER_HOUR + ' test messages this hour. Please try again later.');
-    return testchat.send(db, getProvider(), chat, { text, now: at() });
+    return testchat.send(db, getProvider(), chat, { text, now: at(), fetch: fetchFn });
   });
   add('POST', '/test-chats/:id/delete', 'staff', async (c) => {
     await readBody(c.request, []);
