@@ -2,6 +2,8 @@
 
 A free, open source AI receptionist for independent phone repair shops. It answers your customers from your own price list and opening hours, books repairs into your own calendar of slots, takes messages and hands the chat to a person on your team when needed. You run it in your own Cloudflare account and you own all of its data.
 
+Website: https://openrepairdesk.com
+
 **Status:** early. The website chat, the staff app and the settings work and are tested. It has not had a release yet, and some parts are still being built. See "What works today" below.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-frontdesk)
