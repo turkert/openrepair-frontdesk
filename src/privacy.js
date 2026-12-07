@@ -149,7 +149,9 @@ function removeConversations(db, ids) {
 function removeOrphanContacts(db, ids) {
   let n = 0;
   for (const id of ids) {
-    const used = db.get('SELECT (SELECT COUNT(*) FROM conversations WHERE contact_id = ?) + (SELECT COUNT(*) FROM bookings WHERE contact_id = ?) AS n', id, id).n;
+    // A number that replied STOP is kept (number and flag only), so the opt
+    // out still holds after its conversations are deleted.
+    const used = db.get('SELECT (SELECT COUNT(*) FROM conversations WHERE contact_id = ?) + (SELECT COUNT(*) FROM bookings WHERE contact_id = ?) + (SELECT COUNT(*) FROM contacts WHERE id = ? AND sms_opt_out = 1) AS n', id, id, id).n;
     if (!used) n += db.run('DELETE FROM contacts WHERE id = ?', id).changes;
   }
   return n;

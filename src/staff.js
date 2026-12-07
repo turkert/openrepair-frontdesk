@@ -16,6 +16,7 @@
 //   GET  /api/staff/conversations/:id            messages, contact, bookings, messages taken
 //   POST /api/staff/conversations/:id/takeover   staff answer from now on, the assistant is quiet
 //   POST /api/staff/conversations/:id/reply      a staff reply, seen by the customer
+//                                                (sent as a text on SMS conversations)
 //   POST /api/staff/conversations/:id/release    hand back to the assistant
 //   POST /api/staff/conversations/:id/close
 //   GET  /api/staff/conversations/:id/export     one conversation as a JSON file
@@ -65,6 +66,8 @@ const pricelist = require('./pricelist');
 const golive = require('./golive');
 const privacy = require('./privacy');
 const testchat = require('./testchat');
+const phone = require('./phone');
+const twilio = require('./connectors/twilio');
 const { AuthError } = require('./auth');
 
 const COOKIE = 'orfd_session';
@@ -273,6 +276,22 @@ function createStaffApi({ db, auth, clock, providerSet = () => false, getProvide
     if (text.length > 2000) throw new StaffError(400, 'That reply is too long.');
     const conv = conversation(c.id);
     if (conv.status === 'closed') throw new StaffError(409, 'This conversation is closed.');
+    // A text conversation is answered by text, from the shop's own Twilio
+    // number. The reply is kept only once Twilio has taken it.
+    if (conv.channel === 'sms') {
+      const contact = contactOf(db, conv.contact_id);
+      if (!contact || !contact.phone) throw new StaffError(409, 'This conversation has no phone number to text.');
+      if (phone.isOptedOut(db, contact.phone)) throw new StaffError(409, 'This customer replied STOP, so no text can be sent. Call them instead.');
+      const tw = twilio.fromSettings(settings.getSettings(db), { fetch: fetchFn });
+      if (!tw) throw new StaffError(409, 'Texts need Twilio. Switch it on in Settings, Phone.');
+      try {
+        await tw.sms.send({ to: contact.phone, body: text });
+      } catch (e) {
+        throw new StaffError(502, 'Not sent. ' + e.message);
+      }
+    } else if (conv.channel !== 'chat') {
+      throw new StaffError(409, 'Replies on this channel are not built yet.');
+    }
     // Replying takes the conversation over, so the assistant does not answer
     // on top of a person.
     return db.tx(() => {
@@ -383,6 +402,9 @@ function createStaffApi({ db, auth, clock, providerSet = () => false, getProvide
     closures: store.getClosures(db),
     price_list: { rows: db.get('SELECT COUNT(*) AS n FROM price_list').n, updated_at: db.get('SELECT MAX(updated_at) AS at FROM price_list').at || null },
     retention: privacy.retentionInfo(db),
+    // What is still needed for missed-call text back. The Twilio addresses are
+    // shown by the staff app from its own address.
+    phone: { missing: phone.phoneMissing(settings.getSettings(db)) },
   });
   add('GET', '/settings', 'admin', settingsView);
   add('PUT', '/settings', 'admin', async (c) => {

@@ -11,6 +11,10 @@
 //                             With "Accept: text/event-stream" the answer is a
 //                             stream of progress events, then the same result.
 //   POST /api/chat/history    the visible messages of a chat, for reloads and staff replies
+//   POST /api/twilio/voice    Twilio: a call came in; ring the shop's own phone
+//   POST /api/twilio/dial     Twilio: how that ringing ended; text the caller if missed
+//   POST /api/twilio/sms      Twilio: a text came in; it goes to the staff inbox
+//                             (all three check the X-Twilio-Signature; see src/phone.js)
 //   /api/staff/...            the staff API: sign in, inbox, takeover, bookings,
 //                             parts panel, staff accounts (see src/staff.js)
 //
@@ -35,6 +39,9 @@ const { createStaffApi } = require('./staff');
 const golive = require('./golive');
 const privacy = require('./privacy');
 const testchat = require('./testchat');
+const phone = require('./phone');
+const twilio = require('./connectors/twilio');
+const settingsStore = require('./settings');
 
 const SECURITY_HEADERS = Object.freeze({
   'X-Content-Type-Options': 'nosniff',
@@ -220,6 +227,34 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
     };
   }
 
+  // Calls and texts from Twilio. Each request must carry a valid signature made
+  // with the shop's own auth token, or nothing is read or stored.
+  async function twilioRoute(request, action) {
+    const settings = settingsStore.getSettings(db);
+    const tw = twilio.fromSettings(settings, { fetch: fetchFn });
+    if (!tw) return new Response('Phone is not switched on in Settings.', { status: 404 });
+    const connector = action === 'sms' ? tw.sms : tw.voice;
+    const { ok, params } = await connector.verify(request);
+    if (!ok) return new Response('Signature check failed.', { status: 403 });
+    const nowMs = clock();
+    if (action === 'voice') {
+      const actionUrl = new URL('/api/twilio/dial', request.url).toString();
+      return twilio.twimlResponse(twilio.forwardTwiml({ forwardTo: settings.forward_to, seconds: settings.ring_seconds, actionUrl }));
+    }
+    if (action === 'dial') {
+      const call = tw.voice.onCallStatus(params);
+      if (call.outcome === 'missed') await phone.missedCall(db, { from: call.from, now: nowMs, sms: tw.sms });
+      return twilio.twimlResponse('<Hangup/>');
+    }
+    if (action === 'sms') {
+      const msg = tw.sms.parseInbound(params);
+      phone.inboundText(db, { from: msg.from, body: msg.body, ref: msg.ref, now: nowMs });
+      // No automatic reply. Twilio answers STOP and START itself.
+      return twilio.twimlResponse('');
+    }
+    return new Response('Not found', { status: 404 });
+  }
+
   async function chatRoute(request, action, ip) {
     const nowMs = clock();
     const at = new Date(nowMs).toISOString();
@@ -287,6 +322,9 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
       else if (isChat) {
         if (request.method !== 'POST') throw new HttpError(405, 'Use POST.');
         res = await chatRoute(request, path.slice('/api/chat/'.length), String(ip || 'unknown'));
+      } else if (path.startsWith('/api/twilio/')) {
+        if (request.method !== 'POST') throw new HttpError(405, 'Use POST.');
+        res = await twilioRoute(request, path.slice('/api/twilio/'.length));
       } else if (path.startsWith('/api/staff/')) res = await staff.handle(request, path.slice('/api/staff'.length), String(ip || 'unknown'));
       else if (path.startsWith('/api/')) throw new HttpError(404, 'Not found.');
       else if (serveAsset) res = await serveAsset(path === '/' ? '/index.html' : path, request);

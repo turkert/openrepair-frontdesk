@@ -130,7 +130,10 @@ test('only https links from the server are rendered; text is escaped', () => {
 test('the staff app talks only to its own /api/staff/ and /api/health routes', () => {
   const urls = [...SCRIPT.matchAll(/['"`](\/api\/[^'"`?]*)/g)].map((m) => m[1]);
   assert.ok(urls.length > 0);
-  for (const u of urls) assert.ok(u.startsWith('/api/staff') || u === '/api/health', u);
+  // The two Twilio addresses are shown on the Settings page for the shop to
+  // copy into Twilio; the staff app never calls them (see the fetch check).
+  const shown = ['/api/twilio/voice', '/api/twilio/sms'];
+  for (const u of urls) assert.ok(u.startsWith('/api/staff') || u === '/api/health' || shown.includes(u), u);
   const fetches = [...SCRIPT.matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1].trim());
   assert.deepEqual(fetches.sort(), ["'/api/health'", 'url']);
   assert.doesNotMatch(SCRIPT, /https?:\/\/(?!assets\.local)[a-z0-9.-]+\.[a-z]{2,}/i, 'no outside addresses in the staff app');

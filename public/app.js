@@ -319,8 +319,6 @@ function renderSettings(view) {
     field('handoff_topics', 'Topics always passed to staff', textArea('handoff_topics', (s.handoff_topics || []).join('\n'), 'lines'), 'One per line, for example warranty claim.') +
     field('canned_answers', 'Fixed answers', textArea('canned_answers', formatCanned(s.canned_answers), 'canned'), 'One per line: question | answer. The assistant may repeat any number written here.') +
     field('prompt_extra', 'Extra instructions for the assistant', textArea('prompt_extra', s.prompt_extra, 'text', 4000)) +
-    field('missed_call_text', 'Missed call text (phone channel, coming later)', textArea('missed_call_text', s.missed_call_text, 'text', 300)) +
-    field('missed_call_period_hours', 'Text the same caller at most once every (hours)', numberInput('missed_call_period_hours', s.missed_call_period_hours, 1, 720)) +
     '<div class="actions"><button class="btn primary" type="submit">Save assistant settings</button></div></form></section>';
 
   const keySet = s.ai_api_key === 'set';
@@ -342,6 +340,25 @@ function renderSettings(view) {
     (posKeySet ? '<label class="small"><input type="checkbox" name="pos_api_key_clear"> Remove the saved key</label>' : '') +
     '<div class="actions"><button class="btn primary" type="submit">Save</button><button type="button" class="btn" data-action="pos-test">Test connection</button></div></form>' +
     '<div id="pos-test-result" aria-live="polite"></div></section>';
+
+  const twTokenSet = s.twilio_auth_token === 'set';
+  const ph = view.phone || {};
+  const origin = String(view.origin || '');
+  const phoneCard = '<section class="card" aria-labelledby="set-phone"><h2 id="set-phone">Phone: missed call text back</h2>' +
+    '<p class="small muted">Calls to your Twilio number ring your own phone first. When nobody answers, the caller gets one text. Replies come to the inbox and you answer them there. You use your own Twilio account and Twilio bills you directly. Check the rules for business texts where you are before you switch this on.</p>' +
+    (ph.missing && ph.missing.length && s.telephony === 'twilio' ? '<p class="notice">Still needed: ' + esc(ph.missing.join(', ')) + '.</p>' : '') +
+    '<form data-form="settings">' +
+    field('telephony', 'Phone provider', select('telephony', s.telephony, [['none', 'Off'], ['twilio', 'Twilio']])) +
+    '<div class="row">' + field('twilio_account_sid', 'Twilio Account SID', textInput('twilio_account_sid', s.twilio_account_sid, ' maxlength="34" autocomplete="off" placeholder="AC..."')) +
+      field('twilio_auth_token', 'Twilio auth token', '<input id="s-twilio_auth_token" name="twilio_auth_token" data-type="secret" type="password" autocomplete="off" maxlength="100" placeholder="' + (twTokenSet ? 'Saved. Leave empty to keep it.' : 'Not set') + '">', 'Stored in your own Cloudflare account and never shown again. It also checks that calls and texts really come from Twilio.') + '</div>' +
+    (twTokenSet ? '<label class="small"><input type="checkbox" name="twilio_auth_token_clear"> Remove the saved token</label>' : '') +
+    '<div class="row">' + field('twilio_number', 'Your Twilio number', textInput('twilio_number', s.twilio_number, ' maxlength="20" placeholder="+"'), 'With + and the country code. Texts are sent from it.') +
+      field('forward_to', 'The phone that rings first', textInput('forward_to', s.forward_to, ' maxlength="20" placeholder="+"'), 'Your shop phone or mobile, with + and the country code.') +
+      field('ring_seconds', 'Ring for (seconds)', numberInput('ring_seconds', s.ring_seconds, 5, 60)) + '</div>' +
+    field('missed_call_text', 'Text sent after a missed call', textArea('missed_call_text', s.missed_call_text, 'text', 300), 'Leave empty for the standard text. A line saying how to stop texts is added when yours has no STOP.') +
+    field('missed_call_period_hours', 'Text the same caller at most once every (hours)', numberInput('missed_call_period_hours', s.missed_call_period_hours, 1, 720)) +
+    '<div class="actions"><button class="btn primary" type="submit">Save phone settings</button></div></form>' +
+    '<p class="small">In Twilio, for your number, set "A call comes in" to <code>' + esc(origin + '/api/twilio/voice') + '</code> and "A message comes in" to <code>' + esc(origin + '/api/twilio/sms') + '</code>, both with HTTP POST.</p></section>';
 
   const booking = '<section class="card" aria-labelledby="set-booking"><h2 id="set-booking">Booking rules</h2><form data-form="settings"><div class="row">' +
     field('slot_step_minutes', 'Start times every (minutes)', numberInput('slot_step_minutes', s.slot_step_minutes, 5, 240)) +
@@ -374,7 +391,7 @@ function renderSettings(view) {
     '<p class="small muted">Deletes every conversation, message and message taken. Bookings, the price list and settings stay. This cannot be undone, so download first if you need a copy.</p>' +
     '<div class="actions"><button class="btn danger" type="submit">Delete all conversations</button></div></form></section>';
 
-  return '<div class="settings">' + shop + hours + prices + source + assistant + model + booking + privacy + '</div>';
+  return '<div class="settings">' + shop + hours + prices + source + assistant + model + phoneCard + booking + privacy + '</div>';
 }
 
 // The answer of the Test connection button. Escaped: it is text from the POS.
@@ -583,7 +600,7 @@ async function viewTest() {
 
 async function viewSettings() {
   STATE.upload = null;
-  return notices() + renderSettings(await staffGet('/settings'));
+  return notices() + renderSettings({ ...(await staffGet('/settings')), origin: location.origin });
 }
 
 const VIEWS = { inbox: viewInbox, messages: viewMessages, bookings: viewBookings, test: viewTest, settings: viewSettings, team: viewTeam };

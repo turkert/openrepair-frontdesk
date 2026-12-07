@@ -50,6 +50,17 @@ const httpsUrl = (v) => {
   if (t && !/^https:\/\/[^\s]+$/i.test(t)) throw new Error('must start with https://');
   return t;
 };
+// An E.164 phone number such as +905321234567, or empty.
+const e164 = (v) => {
+  const t = text(20)(v).replace(/[\s()-]/g, '');
+  if (t && !/^\+[1-9]\d{6,14}$/.test(t)) throw new Error('must start with + and the country code, for example +905321234567');
+  return t;
+};
+const twilioSid = (v) => {
+  const t = text(34)(v);
+  if (t && !/^AC[0-9a-fA-F]{32}$/.test(t)) throw new Error('must start with AC and have 34 characters');
+  return t;
+};
 const currency = (v) => {
   const t = text(3)(v).toUpperCase();
   if (!/^[A-Z]{3}$/.test(t)) throw new Error('must be a three letter currency code such as USD');
@@ -75,6 +86,12 @@ const SCHEMA = Object.freeze({
   retention_days: [365, whole(7, 3650)],
   missed_call_text: ['', text(300)],
   missed_call_period_hours: [24, whole(1, 720)],
+  telephony: ['none', oneOf('none', 'twilio')],
+  twilio_account_sid: ['', twilioSid],
+  twilio_auth_token: ['', text(100), true],
+  twilio_number: ['', e164],
+  forward_to: ['', e164],
+  ring_seconds: [20, whole(5, 60)],
   ai_provider: ['workers_ai', oneOf('workers_ai', 'openai_compatible', 'anthropic')],
   ai_model: ['@cf/zai-org/glm-4.7-flash', text(120)],
   ai_base_url: ['', httpsUrl],
