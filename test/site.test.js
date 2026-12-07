@@ -15,7 +15,9 @@ const textOf = (html) => html.replace(/<[^>]+>/g, ' ');
 
 test('the website loads nothing from other sites and runs no script', () => {
   assert.doesNotMatch(HTML, /<script|<iframe|\son[a-z]+=/i);
-  for (const m of HTML.matchAll(/<(?:link|img|source)[^>]+(?:href|src)="([^"]+)"/gi)) {
+  // A canonical link names the site's own address and loads nothing.
+  const loading = HTML.replace(/<link rel="canonical"[^>]*>/g, '');
+  for (const m of loading.matchAll(/<(?:link|img|source)[^>]+(?:href|src)="([^"]+)"/gi)) {
     assert.doesNotMatch(m[1], /^(https?:)?\/\//, 'loaded from another site: ' + m[1]);
   }
   assert.doesNotMatch(CSS, /@import|url\(\s*['"]?(https?:)?\/\//i);
