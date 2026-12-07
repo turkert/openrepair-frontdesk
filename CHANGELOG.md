@@ -6,6 +6,7 @@ All notable changes to OpenRepair Front Desk. Newest first.
 
 First code in the repository. Not released yet.
 
+- Project website in site/: one static page with no scripts and no tracking, ready for Cloudflare Pages or GitHub Pages.
 - Missed call text back with your own Twilio account: calls ring your phone first, a caller nobody answered gets one text (at most once in the period you set), texts from customers come to the inbox and staff answer them by text. STOP and START are honoured, and the opt out is kept through clean up. Settings has a Phone card with the Twilio addresses to paste.
 - Connect your OpenRepairPOS: the assistant quotes live POS prices, books into POS appointments and checks repairs by tracking code. Settings has a Test connection button. If the POS does not answer, the assistant offers to take a message.
 - Repair status now returns only the status and the ready date.

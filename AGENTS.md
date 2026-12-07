@@ -27,6 +27,7 @@ OpenRepair Front Desk is a free, open source AI receptionist for independent pho
 | src/db.js, src/drivers/ | Migrations and SQLite drivers for Node.js and Durable Objects |
 | src/app.js, src/worker.mjs | Shared request handler, Worker and Durable Object entry |
 | public/ | Staff app and chat widget, plain JavaScript, no build step |
+| site/ | The project website: static HTML and CSS, no scripts, no tracking. Keep it in line with docs/PRODUCT.md |
 | test/ | Tests. No test touches the network |
 | docs/PRODUCT.md | Product truth. Keep it in sync with the code |
 
