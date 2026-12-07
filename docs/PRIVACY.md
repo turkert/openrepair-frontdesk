@@ -27,7 +27,7 @@ Set "Delete conversations after this many days without a message" in Settings (7
 - conversations with no message for longer than that, with their messages and the messages taken in them,
 - handled messages taken outside a chat that are older than that,
 - missed call records older than that,
-- contact details that nothing refers to any more.
+- contact details that nothing refers to any more, except a phone number that replied STOP: that number and its opt out are kept so no text is sent to it again.
 
 Staff test chats are kept apart from customer conversations, are not in any download, and are deleted after a day without a message. Each staff member keeps at most five.
 

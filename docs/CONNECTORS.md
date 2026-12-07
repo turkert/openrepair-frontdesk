@@ -14,11 +14,19 @@ Keys are stored in your own Durable Object and shown masked after saving. The mo
 
 ## Messaging
 
-Text channels. Twilio SMS and WhatsApp: we're working on it.
+Text channels.
+
+- Twilio SMS (twilio_sms). Texts from customers land in the staff inbox as SMS conversations, and staff replies go out as texts from your Twilio number. The assistant answering texts on its own: we're working on it.
+- WhatsApp: we're working on it.
 
 ## Telephony
 
-Phone calls. Twilio missed call text back first, then voice calls: we're working on it.
+Phone calls.
+
+- Twilio (twilio_voice), for missed call text back. A call to your Twilio number rings the phone you choose. If nobody answers, or the line is busy, the caller gets one text. The same caller gets at most one text in the period you set (24 hours by default).
+- Voice calls answered by the assistant: we're working on it.
+
+Both Twilio connectors use your own Account SID, auth token and Twilio number, typed in Settings under Phone. Twilio bills you directly. Every request from Twilio is checked with its signature, made with your auth token, and refused if it does not match. Setup steps are in DEPLOY.md under Phone features.
 
 ## Calendar
 

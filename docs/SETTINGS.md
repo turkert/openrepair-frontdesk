@@ -10,6 +10,7 @@ Admins change everything about the assistant from the Settings page of the staff
 - Prices, bookings and repair status: the price list above, or your own OpenRepairPOS with its address and an API key made in the POS. Test connection shows the shop name the POS answers with. The key is never shown again. See docs/CONNECTORS.md.
 - Assistant: the first message that tells customers it is an automated assistant (it can be reworded but not removed), an extra greeting, tone, what happens when the shop is closed, words and topics that pass a chat to staff, fixed answers and extra instructions.
 - AI model: Workers AI in your own Cloudflare account, any OpenAI compatible API, or Anthropic, with the model name, address and key. The key is stored in your own Cloudflare account and is never shown again; leave the box empty to keep it.
+- Phone: switch on missed call text back with Twilio, your Account SID, auth token (never shown again) and Twilio number, the phone that rings first, how long it rings, the text a caller gets after a missed call, and how often the same caller can get one. The card shows the two addresses to paste into Twilio and what is still missing. See DEPLOY.md under Phone features.
 - Conversations and privacy: how long conversations are kept, download them as JSON or CSV, run the clean up now, or delete them all. See docs/PRIVACY.md.
 - Booking rules: start time step, default repair length, earliest booking, how far ahead, repairs at the same time, and booking limits per phone number and per chat.
 
@@ -31,4 +32,4 @@ The parts supplier. Parts4Cells is the built-in parts supplier and cannot be swi
 
 ## Not built yet
 
-We're working on: a test chat for staff; the missed call text (the setting is there, the phone channel is not yet).
+We're working on: the assistant answering texts, WhatsApp, and voice calls.

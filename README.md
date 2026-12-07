@@ -25,19 +25,20 @@ A free, open source AI receptionist for independent phone repair shops. It answe
 - Settings for everything the assistant does: shop details, opening hours with split days and closed dates, price list upload with a preview, greeting, tone, ready answers, handoff words, booking rules and the AI model.
 - Live prices, bookings and repair status from your own [OpenRepairPOS](https://github.com/turkert/openrepairpos) if you use it, or from a price list you upload. See [docs/CONNECTORS.md](docs/CONNECTORS.md).
 - Your choice of AI model: Workers AI in your own Cloudflare account by default, any OpenAI compatible service, or Anthropic, with your own key.
+- Missed call text back with your own Twilio account: calls ring your own phone first, a caller nobody answered gets one text, and replies come to the inbox where staff answer them by text. STOP replies are honoured. See [docs/DEPLOY.md](docs/DEPLOY.md#phone-features).
 - Download conversations as JSON or CSV, delete one or all, and automatic clean up after a number of days you choose. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## What we're working on
 
 These are not available yet.
 
-- Missed call text back, two way SMS, WhatsApp, booking reminders.
+- The assistant answering texts, WhatsApp, booking reminders.
 - Webhooks, an API and an MCP server.
 - Voice calls with transfer to a person.
 
 ## What it costs
 
-The software is free forever. There is no paid plan and no paid add-on. It is designed for the Cloudflare free plan. You pay your own providers directly for what you use beyond their free allowances: the AI model, and later phone numbers, minutes and messages. We receive nothing and see nothing. See [docs/COSTS.md](docs/COSTS.md).
+The software is free forever. There is no paid plan and no paid add-on. It is designed for the Cloudflare free plan. You pay your own providers directly for what you use beyond their free allowances: the AI model, and your Twilio number, minutes and texts if you use missed call text back. We receive nothing and see nothing. See [docs/COSTS.md](docs/COSTS.md).
 
 ## No data collection
 

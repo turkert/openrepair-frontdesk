@@ -36,7 +36,14 @@ In Cloudflare, open your Worker, go to Settings, then Domains and Routes, and ad
 
 ## Phone features
 
-Missed call text back, SMS, WhatsApp and voice are not built yet. We're working on it. They will use your own Twilio or WhatsApp account, which bills you directly. Read CONSENT.md first.
+Missed call text back works with your own Twilio account, which bills you directly. Read CONSENT.md first.
+
+1. In Twilio, get a phone number that can take calls and send texts.
+2. In the staff app, open Settings, Phone. Choose Twilio, and type your Account SID, auth token and Twilio number. Type the phone that should ring first, such as your shop phone or mobile, with + and the country code. Save.
+3. The Phone card shows two addresses. In Twilio, open your number and set "A call comes in" to the first one and "A message comes in" to the second one, both with HTTP POST.
+4. Call your Twilio number from another phone and let it ring out. You should get one text, and a missed call conversation shows in the inbox. Text back and your text shows there too.
+
+Calls are passed to your phone for the number of seconds you set (20 by default). If nobody answers, the line is busy or the call fails, the caller gets the text. The assistant answering texts, WhatsApp and voice calls are not built yet. We're working on it.
 
 ## Updates
 

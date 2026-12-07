@@ -10,7 +10,7 @@ Your settings, price list, opening hours and closed dates, conversations, messag
 
 ## What leaves your account
 
-Customer messages go to the AI provider you chose so it can write a reply. With Workers AI that stays inside your own Cloudflare account. Nothing else is sent. Parts order links open only when someone on your team clicks them.
+Customer messages go to the AI provider you chose so it can write a reply. With Workers AI that stays inside your own Cloudflare account. If you switch on missed call text back, texts go to Twilio with your own account so it can deliver them. Nothing else is sent. Parts order links open only when someone on your team clicks them.
 
 ## Access
 
@@ -25,6 +25,8 @@ Customer messages go to the AI provider you chose so it can write a reply. With 
 - The chat widget has message limits per visitor address and per chat.
 - The assistant can use only a small fixed set of tools. It never sees staff accounts, keys or other customers' conversations.
 - Repair status needs the tracking code and returns only the status and the ready date. With OpenRepairPOS connected, it uses the POS public tracking address, never the POS ticket tools, which return customer details.
+- Calls and texts from Twilio are accepted only with a valid X-Twilio-Signature made with your own auth token. Anything else is refused before it is read or stored. Texts from one number are capped at 30 an hour, and a text Twilio sends twice is stored once.
+- The Twilio auth token is stored like the AI key: never shown again after saving, and sent only to Twilio.
 - The OpenRepairPOS API key is stored like the AI key: never shown again after saving, and sent only to the POS address the shop typed, in a header, never in the address.
 
 ## Limits to know
@@ -39,7 +41,7 @@ You choose how long conversations are kept, and you can download or delete them 
 
 ## What we're working on
 
-API keys, webhook signature checks for phone and messaging providers, and Cloudflare Turnstile for the chat widget.
+API keys, signature checks for WhatsApp, and Cloudflare Turnstile for the chat widget.
 
 ## Reporting a problem
 

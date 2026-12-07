@@ -21,7 +21,7 @@ Workers AI in your own account is the default. If you choose another provider in
 
 ## Phone and messages
 
-Missed call text back, SMS, WhatsApp and voice are not built yet. When they are, they will use your own Twilio or WhatsApp account, and those providers bill you for numbers, minutes and messages:
+Missed call text back uses your own Twilio account. Twilio bills you directly for the number, for the minutes of each call passed on to your phone, and for each text sent and received. WhatsApp and voice are not built yet; they will use your own accounts too. See the providers' own price pages:
 
 - Twilio pricing: https://www.twilio.com/en-us/pricing
 - WhatsApp Business pricing: https://developers.facebook.com/docs/whatsapp/pricing
