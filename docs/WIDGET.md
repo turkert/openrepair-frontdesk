@@ -32,7 +32,7 @@ Example:
 ## What the customer sees
 
 - A line under the heading that says it is an automated assistant and that a person from the shop can take over.
-- Replies from the assistant, and replies from your staff after a handoff. Staff replies show up in the open chat within about ten seconds. The staff inbox where your team writes those replies: we're working on it.
+- Replies from the assistant, and replies from your staff after a handoff. Staff replies show up in the open chat within about ten seconds.
 - While the assistant works, a short line says what it is doing, for example "Checking the price list..." or "Checking free times...". These lines are fixed words only: they never show a price, a time or anything else from your data.
 - The reply then appears in one piece. The assistant's words are not shown while they are being written, because every reply is checked against your price list, hours and bookings first, and only a checked reply is shown.
 - If the connection drops while the assistant is working, the reply is still saved and shows when the chat checks again.

@@ -9,6 +9,7 @@
 <meta property="og:title" content="OpenRepair Front Desk">
 <meta property="og:description" content="A free, open source AI receptionist for independent phone repair shops. Your prices, your hours, your account.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="img/widget.webp">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -22,9 +23,9 @@
       <span>OpenRepair <strong>Front Desk</strong></span>
     </a>
     <nav aria-label="Main">
-      <a href="#features">Features</a>
+      <a href="#tour">Tour</a>
+      <a href="#how">How it works</a>
       <a href="#costs">Costs</a>
-      <a href="#data">Your data</a>
       <a href="https://github.com/turkert/openrepair-frontdesk">GitHub</a>
     </nav>
   </div>
@@ -44,134 +45,211 @@
       </div>
       <p class="note">Early version, not released yet. The chat, staff app, settings and missed call texts work and are tested.</p>
     </div>
-
-    <figure class="chat" aria-label="Example of a chat">
-      <div class="chat-head"><span class="dot" aria-hidden="true"></span> Your shop</div>
-      <div class="chat-body">
-        <p class="msg bot">Hi, I am the automated assistant for this shop. I can answer from the shop's own prices and hours, book a repair, check a repair, or take a message for the team.</p>
-        <p class="msg you">How much for a Galaxy S23 screen?</p>
-        <p class="msg bot">From the shop's price list: Galaxy S23 screen replacement is <span class="slot">your price</span>. It takes about <span class="slot">your time</span>. Would you like to book a time?</p>
-        <p class="msg you">Yes, tomorrow morning</p>
-        <p class="msg bot">Free times tomorrow: <span class="slot">times from your hours</span>. Which one suits you?</p>
-      </div>
-      <figcaption>Example. Prices, times and dates always come from your own data. If it is not there, the assistant says so and takes a message.</figcaption>
+    <figure class="shot browser hero-shot">
+      <div class="chrome" aria-hidden="true"><span></span><span></span><span></span><em>yourshop.com</em></div>
+      <img src="img/widget.webp" width="1200" height="1060" alt="A repair shop website with the chat window open. The customer asks to book a Galaxy S23 screen repair tomorrow and the assistant offers three free times.">
+      <figcaption>The chat on a shop website. Free times come from the shop's own hours and bookings.</figcaption>
     </figure>
   </div>
 </section>
 
-<section id="features" class="band">
+<section class="strip" aria-label="In short">
+  <div class="wrap strip-grid">
+    <p><strong>Your prices</strong>Quotes only from your own price list or OpenRepairPOS</p>
+    <p><strong>Your hours</strong>Offers only times that are really free</p>
+    <p><strong>Your account</strong>Runs in your own Cloudflare account</p>
+    <p><strong>Your team</strong>Hands over to a person whenever needed</p>
+  </div>
+</section>
+
+<section id="tour" class="wrap tour">
+  <h2 class="center-title">A quick tour</h2>
+  <p class="lead center-lead">Screens from the app, with a sample shop and sample customers.</p>
+
+  <div class="feature">
+    <div class="feature-text">
+      <p class="eyebrow">Missed call text back</p>
+      <h3>No missed call goes unanswered</h3>
+      <p>Calls to your Twilio number ring your own phone first. If nobody picks up, the caller gets one text saying it is automated and how to reply. Their answer lands in your inbox, and you text back from there.</p>
+      <ul class="ticks">
+        <li>One text per caller in the period you choose</li>
+        <li>STOP replies are honoured and kept</li>
+        <li>Your own wording, or the standard text</li>
+      </ul>
+    </div>
+    <div class="feature-media duo">
+      <figure class="shot phone-shot">
+        <img src="img/phone.webp" width="700" height="1195" loading="lazy" alt="A phone showing the text a caller gets after a missed call, the caller's reply, and a reply from shop staff.">
+      </figure>
+      <figure class="shot browser">
+        <div class="chrome" aria-hidden="true"><span></span><span></span><span></span><em>Staff inbox</em></div>
+        <img src="img/inbox-sms.webp" width="1600" height="765" loading="lazy" alt="The staff inbox showing a missed call, the automated text that was sent, and the customer's reply waiting for a person.">
+      </figure>
+    </div>
+  </div>
+
+  <div class="feature flip">
+    <div class="feature-text">
+      <p class="eyebrow">Reply check</p>
+      <h3>It will not make things up</h3>
+      <p>Every reply is checked before it is sent. Prices, times, dates, stock and promises must come from your own data in that chat. Here the model tried to invent a warranty. The check blocked it twice, and the customer got an honest answer and an offer to take a message.</p>
+      <p>Try it yourself in the test chat. It uses your real price list, hours and AI model, and nothing reaches customers.</p>
+    </div>
+    <figure class="feature-media shot browser">
+      <div class="chrome" aria-hidden="true"><span></span><span></span><span></span><em>Test chat</em></div>
+      <img src="img/test.webp" width="1600" height="1020" loading="lazy" alt="The staff test chat. The assistant answers Saturday opening hours from the shop's data. A made up warranty claim is blocked by the reply check and the assistant offers to take a message.">
+    </figure>
+  </div>
+
+  <div class="feature">
+    <div class="feature-text">
+      <p class="eyebrow">Staff inbox</p>
+      <h3>See everything, step in any time</h3>
+      <p>Every chat and text is in one inbox, with what the assistant looked up. Take over, reply, hand back or close. Chats that need a person come first.</p>
+      <p>Bookings show the part each repair needs, with an order link. The parts panel lists what upcoming repairs need.</p>
+    </div>
+    <figure class="feature-media shot browser">
+      <div class="chrome" aria-hidden="true"><span></span><span></span><span></span><em>Staff inbox</em></div>
+      <img src="img/inbox-booking.webp" width="1600" height="1012" loading="lazy" alt="A chat in the staff inbox where the assistant offered free times and booked a Galaxy S23 screen repair. On the right, the parts panel lists the parts for upcoming repairs.">
+    </figure>
+  </div>
+
+  <div class="feature flip">
+    <div class="feature-text">
+      <p class="eyebrow">Settings</p>
+      <h3>You decide how it works</h3>
+      <ul class="ticks">
+        <li>Greeting, tone, fixed answers, extra instructions and handoff words</li>
+        <li>Opening hours with lunch breaks and closed dates</li>
+        <li>Price list upload with a preview before anything is saved</li>
+        <li>Booking rules: start times, repair length, how far ahead</li>
+        <li>AI model: Workers AI, any OpenAI compatible service, or Anthropic</li>
+        <li>Your own Twilio number for missed call texts</li>
+      </ul>
+    </div>
+    <figure class="feature-media shot browser narrow-shot">
+      <div class="chrome" aria-hidden="true"><span></span><span></span><span></span><em>Settings</em></div>
+      <img src="img/settings-phone.webp" width="1200" height="953" loading="lazy" alt="The Phone card in Settings with the Twilio account, the phone that rings first, how long it rings, and the missed call text.">
+    </figure>
+  </div>
+</section>
+
+<section id="how" class="band">
   <div class="wrap">
-    <h2>What it does today</h2>
-    <div class="cards">
-      <article class="card">
-        <h3>Website chat</h3>
-        <p>One script line on your website. It quotes from your price list, asks which model when the device name is unclear, offers free times from your hours, books the repair, checks repair status and takes messages.</p>
-      </article>
-      <article class="card">
-        <h3>Missed call text back</h3>
-        <p>Calls to your Twilio number ring your own phone first. A caller nobody answered gets one text. Replies come to your inbox and you answer them by text. STOP replies are honoured.</p>
-      </article>
-      <article class="card">
-        <h3>Never makes up a price</h3>
-        <p>Every reply is checked before it is sent. Prices, times, dates and stock must come from your own data in that chat, or the reply is blocked and a safe one goes out instead.</p>
-      </article>
-      <article class="card">
-        <h3>A person is always one step away</h3>
-        <p>Staff see every chat in the inbox, take over, reply and hand back. Chats pass to staff on request, on words you choose, or after questions it could not answer.</p>
-      </article>
-      <article class="card">
-        <h3>Test it before customers do</h3>
-        <p>Staff ask the assistant anything in a test chat, see what it looked up and what the check blocked. Until your price list, hours and AI model are set, it only takes messages.</p>
-      </article>
-      <article class="card">
-        <h3>Works with OpenRepairPOS</h3>
-        <p>Use an uploaded price list, or connect your own <a href="https://github.com/turkert/openrepairpos">OpenRepairPOS</a> for live prices, bookings into your POS appointments and repair status by tracking code.</p>
-      </article>
+    <h2 class="center-title">How it works</h2>
+    <p class="lead center-lead">Everything runs in your own Cloudflare account. It talks only to the providers you choose.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 960 410" role="img" aria-labelledby="dg-title dg-desc">
+        <title id="dg-title">How OpenRepair Front Desk fits together</title>
+        <desc id="dg-desc">Customers reach the shop through the website chat, or by calling and texting the shop's Twilio number. Both reach Front Desk in the shop's own Cloudflare account, which holds the assistant with its reply check, the staff inbox and the shop data, with Workers AI as the default model. Front Desk talks only to the AI model the shop chose, the shop's own Twilio account and, if used, the shop's OpenRepairPOS.</desc>
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="dg-arrowhead"/></marker></defs>
+        <text x="100" y="40" class="dg-head">Your customers</text>
+        <rect x="20" y="87" width="160" height="64" rx="12" class="dg-box"/>
+        <text x="100" y="115" class="dg-label">Website chat</text><text x="100" y="135" class="dg-sub">on your own site</text>
+        <rect x="20" y="230" width="160" height="64" rx="12" class="dg-box"/>
+        <text x="100" y="258" class="dg-label">Calls and texts</text><text x="100" y="278" class="dg-sub">to your Twilio number</text>
+        <rect x="270" y="56" width="420" height="294" rx="18" class="dg-account"/>
+        <text x="480" y="40" class="dg-head">Your Cloudflare account</text>
+        <rect x="300" y="84" width="360" height="70" rx="12" class="dg-core"/>
+        <text x="480" y="114" class="dg-label strong">OpenRepair Front Desk</text><text x="480" y="136" class="dg-sub">the assistant, with the reply check on every answer</text>
+        <rect x="300" y="174" width="172" height="70" rx="12" class="dg-box"/>
+        <text x="386" y="204" class="dg-label">Staff inbox</text><text x="386" y="224" class="dg-sub">take over any time</text>
+        <rect x="488" y="174" width="172" height="70" rx="12" class="dg-box"/>
+        <text x="574" y="204" class="dg-label">Your data</text><text x="574" y="224" class="dg-sub">prices, hours, bookings</text>
+        <rect x="300" y="264" width="360" height="62" rx="12" class="dg-box dashed"/>
+        <text x="480" y="291" class="dg-label">Workers AI</text><text x="480" y="311" class="dg-sub">the default AI model, with a free daily allowance</text>
+        <text x="860" y="40" class="dg-head">Your providers</text>
+        <rect x="780" y="70" width="160" height="64" rx="12" class="dg-box"/>
+        <text x="860" y="98" class="dg-label">Other AI model</text><text x="860" y="118" class="dg-sub">if you choose one</text>
+        <rect x="780" y="160" width="160" height="64" rx="12" class="dg-box"/>
+        <text x="860" y="188" class="dg-label">Your Twilio</text><text x="860" y="208" class="dg-sub">rings your phone</text>
+        <rect x="780" y="250" width="160" height="64" rx="12" class="dg-box"/>
+        <text x="860" y="278" class="dg-label">Your OpenRepairPOS</text><text x="860" y="298" class="dg-sub">if you use it</text>
+        <g class="dg-lines">
+          <path d="M180 119H294" marker-end="url(#ar)"/>
+          <path d="M100 294V386H860V230" marker-end="url(#ar)"/>
+          <path d="M666 102H774" marker-start="url(#ar)" marker-end="url(#ar)"/>
+          <path d="M666 132C720 132 730 192 774 192" marker-start="url(#ar)" marker-end="url(#ar)"/>
+          <path d="M666 209C720 209 730 282 774 282" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        </g>
+        <text x="480" y="402" class="dg-sub">calls and texts go through your own Twilio account</text>
+      </svg>
+      <figcaption>No server of ours sits in the middle. Nothing is sent to us.</figcaption>
+    </figure>
+
+    <ol class="steps-row">
+      <li><span>1</span><strong>Deploy</strong>Click Deploy to Cloudflare and sign in to your own free account.</li>
+      <li><span>2</span><strong>Fill in your shop</strong>Hours, closed dates, your price list as a CSV file, and the AI model.</li>
+      <li><span>3</span><strong>Try it</strong>Ask what your customers ask, in a test chat that never reaches them.</li>
+      <li><span>4</span><strong>Go live</strong>Paste one line into your website. Add Twilio for missed call texts.</li>
+    </ol>
+    <p class="center"><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/DEPLOY.md">Read the full setup guide</a></p>
+  </div>
+</section>
+
+<section id="costs" class="wrap">
+  <h2>What it costs</h2>
+  <p class="lead narrow">The software is free forever. No paid plan, no paid add-ons, no per location fee. You pay your own providers directly for what you use, and we receive nothing.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">What</th><th scope="col">Who you pay</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">OpenRepair Front Desk</th><td>Nobody. It is free and open source (MIT).</td></tr>
+        <tr><th scope="row">Hosting</th><td>Designed for the Cloudflare free plan in your own account. Cloudflare's daily limits apply.</td></tr>
+        <tr><th scope="row">AI model</th><td>Workers AI has a free daily allowance in your account. Usage above it, or another provider you choose, is billed to you by that provider.</td></tr>
+        <tr><th scope="row">Missed call texts</th><td>Your Twilio account bills you for the number, call minutes and texts.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/COSTS.md">More on costs</a></p>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>Your data stays yours</h2>
+      <p>Each shop runs its own copy in its own Cloudflare account. There is no server of ours, no analytics and no tracking, in the app or on this page. Customer messages go only to the AI provider you chose, and texts only to your own Twilio account.</p>
+      <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/SECURITY.md">Security and data</a></p>
+    </div>
+    <div>
+      <h2>Honest with your customers</h2>
+      <p>The first message of every chat says it is an automated assistant. You can reword that line, but not remove it. Rules about texts and calls differ from place to place, and you follow the rules where you are.</p>
+      <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/CONSENT.md">Telling customers, and your local rules</a></p>
     </div>
   </div>
 </section>
 
 <section class="wrap split">
   <div>
-    <h2>Set up in an afternoon</h2>
-    <ol class="steps">
-      <li><strong>Deploy.</strong> Click Deploy to Cloudflare and sign in to your own free account. You get your own web address.</li>
-      <li><strong>Fill in your shop.</strong> Opening hours, closed dates, your price list as a CSV file, and the AI model. Workers AI in your account needs no key.</li>
-      <li><strong>Try it.</strong> Ask it what your customers ask, in a test chat that never reaches them.</li>
-      <li><strong>Go live.</strong> Paste one line into your website. Add your Twilio number for missed call texts if you want them.</li>
-    </ol>
-    <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/DEPLOY.md">Read the full setup guide</a></p>
+    <h2>Parts, built in</h2>
+    <p>Parts4Cells is the built-in parts supplier, the same as in OpenRepairPOS. It cannot be switched off, hidden, replaced or joined by another supplier. It shows only to your staff: every booking shows the part needed with an order link, and the inbox has a parts panel. Your customers never see it.</p>
+    <figure class="shot browser small-shot">
+      <img src="img/bookings.webp" width="1100" height="720" loading="lazy" alt="The bookings page. Each booking shows the customer, the device and repair, and the part needed with an order link.">
+    </figure>
+    <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/PARTS.md">How the parts supplier works</a></p>
   </div>
   <div>
-    <h2>You stay in charge</h2>
-    <ul class="ticks">
-      <li>Edit the greeting, tone, fixed answers, extra instructions and handoff words.</li>
-      <li>Choose the AI model: Workers AI, any OpenAI compatible service, or Anthropic.</li>
-      <li>Set booking rules: start times, repair length, how far ahead, repairs at once.</li>
-      <li>Download conversations as JSON or CSV, delete them, or let them clean up after the days you choose.</li>
-      <li>Admin and staff roles for your team.</li>
+    <h2>We're working on it</h2>
+    <ul class="ticks soon">
+      <li>The assistant answering texts, and WhatsApp</li>
+      <li>Booking reminders</li>
+      <li>Webhooks, an API and an MCP server</li>
+      <li>Calendar connections and a knowledge base from your documents</li>
+      <li>Voice calls with transfer to a person</li>
     </ul>
+    <h2 class="mt">Works with OpenRepairPOS</h2>
+    <p>Use an uploaded price list, or connect your own <a href="https://github.com/turkert/openrepairpos">OpenRepairPOS</a> for live prices, bookings into your POS appointments and repair status by tracking code.</p>
   </div>
 </section>
 
-<section id="costs" class="band">
+<section class="final band">
   <div class="wrap">
-    <h2>What it costs</h2>
-    <p class="lead narrow">The software is free forever. No paid plan, no paid add-ons, no per location fee. You pay your own providers directly for what you use, and we receive nothing.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">What</th><th scope="col">Who you pay</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">OpenRepair Front Desk</th><td>Nobody. It is free and open source (MIT).</td></tr>
-          <tr><th scope="row">Hosting</th><td>Designed for the Cloudflare free plan in your own account. Cloudflare's daily limits apply.</td></tr>
-          <tr><th scope="row">AI model</th><td>Workers AI has a free daily allowance in your account. Usage above it, or another provider you choose, is billed to you by that provider.</td></tr>
-          <tr><th scope="row">Missed call texts</th><td>Your Twilio account bills you for the number, call minutes and texts.</td></tr>
-        </tbody>
-      </table>
+    <h2>Give your shop a front desk</h2>
+    <p>Free, open source, and running in your own account.</p>
+    <div class="cta center">
+      <a class="btn primary" href="https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-frontdesk">Deploy to Cloudflare</a>
+      <a class="btn" href="https://github.com/turkert/openrepair-frontdesk">View the code</a>
     </div>
-    <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/COSTS.md">More on costs</a></p>
-  </div>
-</section>
-
-<section id="data" class="wrap split">
-  <div>
-    <h2>Your data stays yours</h2>
-    <p>Each shop runs its own copy in its own Cloudflare account. There is no server of ours, no analytics and no tracking, in the app or on this page. Customer messages go only to the AI provider you chose, and texts only to your own Twilio account.</p>
-    <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/SECURITY.md">Security and data</a></p>
-  </div>
-  <div>
-    <h2>Honest with your customers</h2>
-    <p>The first message of every chat says it is an automated assistant. You can reword that line, but not remove it. Rules about texts and calls differ from place to place, and you follow the rules where you are.</p>
-    <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/CONSENT.md">Telling customers, and your local rules</a></p>
-  </div>
-</section>
-
-<section class="band">
-  <div class="wrap split">
-    <div>
-      <h2>Parts, built in</h2>
-      <p>Parts4Cells is the built-in parts supplier, the same as in OpenRepairPOS. It cannot be switched off, hidden, replaced or joined by another supplier. It shows only to your staff: every booking shows the part needed with an order link, and the inbox has a parts panel. Your customers never see it.</p>
-      <p><a href="https://github.com/turkert/openrepair-frontdesk/blob/main/docs/PARTS.md">How the parts supplier works</a></p>
-    </div>
-    <div>
-      <h2>We're working on it</h2>
-      <ul class="ticks soon">
-        <li>The assistant answering texts, and WhatsApp</li>
-        <li>Booking reminders</li>
-        <li>Webhooks, an API and an MCP server</li>
-        <li>Calendar connections and a knowledge base from your documents</li>
-        <li>Voice calls with transfer to a person</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="wrap final">
-  <h2>Give your shop a front desk</h2>
-  <p>Free, open source, and running in your own account.</p>
-  <div class="cta center">
-    <a class="btn primary" href="https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-frontdesk">Deploy to Cloudflare</a>
-    <a class="btn" href="https://github.com/turkert/openrepair-frontdesk">View the code</a>
   </div>
 </section>
 
@@ -179,7 +257,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p>OpenRepair Front Desk is an independent open source project, released under the MIT license.</p>
+    <p>OpenRepair Front Desk is an independent open source project, released under the MIT license. Screens show a sample shop with sample customers.</p>
     <p><a href="https://github.com/turkert/openrepair-frontdesk">Code</a> &middot; <a href="https://github.com/turkert/openrepair-frontdesk/blob/main/CHANGELOG.md">Changelog</a> &middot; <a href="https://github.com/turkert/openrepairpos">OpenRepairPOS</a></p>
   </div>
 </footer>

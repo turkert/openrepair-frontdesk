@@ -350,11 +350,13 @@ function renderSettings(view) {
     '<form data-form="settings">' +
     field('telephony', 'Phone provider', select('telephony', s.telephony, [['none', 'Off'], ['twilio', 'Twilio']])) +
     '<div class="row">' + field('twilio_account_sid', 'Twilio Account SID', textInput('twilio_account_sid', s.twilio_account_sid, ' maxlength="34" autocomplete="off" placeholder="AC..."')) +
-      field('twilio_auth_token', 'Twilio auth token', '<input id="s-twilio_auth_token" name="twilio_auth_token" data-type="secret" type="password" autocomplete="off" maxlength="100" placeholder="' + (twTokenSet ? 'Saved. Leave empty to keep it.' : 'Not set') + '">', 'Stored in your own Cloudflare account and never shown again. It also checks that calls and texts really come from Twilio.') + '</div>' +
+      field('twilio_auth_token', 'Twilio auth token', '<input id="s-twilio_auth_token" name="twilio_auth_token" data-type="secret" type="password" autocomplete="off" maxlength="100" placeholder="' + (twTokenSet ? 'Saved. Leave empty to keep it.' : 'Not set') + '">') + '</div>' +
+    '<p class="small muted">The token is stored in your own Cloudflare account and never shown again. It also checks that calls and texts really come from Twilio.</p>' +
     (twTokenSet ? '<label class="small"><input type="checkbox" name="twilio_auth_token_clear"> Remove the saved token</label>' : '') +
-    '<div class="row">' + field('twilio_number', 'Your Twilio number', textInput('twilio_number', s.twilio_number, ' maxlength="20" placeholder="+"'), 'With + and the country code. Texts are sent from it.') +
-      field('forward_to', 'The phone that rings first', textInput('forward_to', s.forward_to, ' maxlength="20" placeholder="+"'), 'Your shop phone or mobile, with + and the country code.') +
+    '<div class="row">' + field('twilio_number', 'Your Twilio number', textInput('twilio_number', s.twilio_number, ' maxlength="20" placeholder="+"')) +
+      field('forward_to', 'The phone that rings first', textInput('forward_to', s.forward_to, ' maxlength="20" placeholder="+"')) +
       field('ring_seconds', 'Ring for (seconds)', numberInput('ring_seconds', s.ring_seconds, 5, 60)) + '</div>' +
+    '<p class="small muted">Write both numbers with + and the country code. Texts are sent from your Twilio number. The phone that rings first is your shop phone or mobile.</p>' +
     field('missed_call_text', 'Text sent after a missed call', textArea('missed_call_text', s.missed_call_text, 'text', 300), 'Leave empty for the standard text. A line saying how to stop texts is added when yours has no STOP.') +
     field('missed_call_period_hours', 'Text the same caller at most once every (hours)', numberInput('missed_call_period_hours', s.missed_call_period_hours, 1, 720)) +
     '<div class="actions"><button class="btn primary" type="submit">Save phone settings</button></div></form>' +

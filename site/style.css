@@ -127,3 +127,66 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
   .cards { grid-template-columns: repeat(2, 1fr); }
 }
 .mark .bubble { fill: var(--bg); }
+
+/* ---------- screenshots ---------- */
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.browser { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.browser figcaption, .diagram figcaption { padding: 10px 16px 12px; font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); }
+.chrome { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.chrome span { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.chrome em { margin-left: 10px; font-style: normal; font-size: .78rem; color: var(--muted); background: var(--card); padding: 2px 12px; border-radius: 6px; flex: 1; max-width: 260px; }
+.hero-shot { }
+.phone-shot img { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .12)); }
+
+.strip { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
+.strip-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding-top: 22px; padding-bottom: 22px; }
+.strip p { margin: 0; font-size: .92rem; color: var(--muted); }
+.strip strong { display: block; color: var(--ink); font-size: 1rem; margin-bottom: 2px; }
+
+.center-title, .center-lead, .center { text-align: center; }
+.center-lead { max-width: 680px; margin: 0 auto 40px; }
+.tour .feature { display: grid; grid-template-columns: .8fr 1.2fr; gap: 48px; align-items: center; margin-bottom: 88px; }
+.tour .feature:last-child { margin-bottom: 0; }
+.tour .feature.flip .feature-text { order: 2; }
+.feature-text h3 { font-size: 1.55rem; }
+.feature-text p { color: var(--muted); }
+.duo { display: grid; grid-template-columns: .42fr 1fr; gap: 20px; align-items: center; }
+.narrow-shot { max-width: 560px; justify-self: center; width: 100%; }
+.small-shot { margin: 8px 0 16px; }
+.mt { margin-top: 1.4em; }
+
+/* ---------- diagram ---------- */
+.diagram { margin: 0 0 48px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 0; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.dg-head { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); text-anchor: middle; }
+.dg-label { font-size: 15px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+.dg-label.strong { font-size: 17px; }
+.dg-sub { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.dg-box { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+.dg-box.dashed { stroke-dasharray: 5 4; }
+.dg-core { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.dg-account { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.dg-lines path { fill: none; stroke: var(--accent); stroke-width: 2; }
+.dg-arrowhead { fill: var(--accent); }
+
+.steps-row { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.steps-row li { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; color: var(--muted); font-size: .95rem; }
+.steps-row strong { display: block; color: var(--ink); font-size: 1.05rem; margin-bottom: 4px; }
+.steps-row span { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; align-items: center; justify-content: center; margin-bottom: 10px; }
+
+.final { text-align: center; }
+
+@media (max-width: 860px) {
+  .tour .feature { grid-template-columns: 1fr; gap: 24px; margin-bottom: 56px; }
+  .tour .feature.flip .feature-text { order: 0; }
+  .strip-grid, .steps-row { grid-template-columns: 1fr 1fr; }
+  .hero-shot { transform: none; }
+  .diagram { padding: 12px 8px 0; overflow-x: auto; }
+  .diagram svg { min-width: 640px; }
+}
+@media (max-width: 520px) {
+  .strip-grid, .steps-row { grid-template-columns: 1fr; }
+  .duo { grid-template-columns: 1fr; }
+  .phone-shot { max-width: 260px; margin: 0 auto; }
+}

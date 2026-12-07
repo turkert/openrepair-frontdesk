@@ -41,3 +41,16 @@ test('the website states the supplier plainly, the honest costs and the early st
   assert.match(text, /We're working on it/);
   assert.ok(HTML.includes('https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-frontdesk'));
 });
+
+test('every picture on the website exists, is small, and has a description', () => {
+  const imgs = [...HTML.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.ok(imgs.length >= 6, 'the website shows the product: ' + imgs.length);
+  for (const tag of imgs) {
+    const src = /src="([^"]+)"/.exec(tag)[1];
+    const file = path.join(SITE, src);
+    assert.ok(fs.existsSync(file), src);
+    assert.ok(fs.statSync(file).size < 200 * 1024, src + ' is under 200 KB');
+    assert.match(tag, /alt="[^"]{20,}"/, src + ' has a real description');
+    assert.match(tag, /width="\d+" height="\d+"/, src + ' has its size, so the page does not jump');
+  }
+});
