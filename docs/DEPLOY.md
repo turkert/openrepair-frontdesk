@@ -10,19 +10,22 @@ You run OpenRepair Front Desk in your own Cloudflare account. The project has no
 ## Steps
 
 1. Click the Deploy to Cloudflare button in the README.
-2. Sign in to Cloudflare and click Deploy. Cloudflare copies the project to your account and gives you a web address that ends in workers.dev.
-3. Open that address right away and create the owner account. The first person to open a fresh install becomes its admin. To lock that down, add a secret named SETUP_CODE in Cloudflare before you open the address (Workers, openrepair-frontdesk, Settings, Variables and Secrets). Setup then asks for that code.
-4. In Settings, enter your shop name, time zone and opening hours.
-5. Upload your price list as a CSV file. The format is in SETTINGS.md.
-6. Check the AI model in Settings. Workers AI in your own account is the default and needs no key.
-7. Read the first message customers see, the one that says it is an automated assistant, and save it. You can reword it.
-8. Add the chat line to your website. See WIDGET.md.
+2. Sign in to Cloudflare. The deploy page asks for SETUP_CODE. Type a code that only you know. This is optional but recommended: setup asks for the code before it creates the first staff account, so nobody else can take over your fresh install.
+3. Click Deploy. Cloudflare copies the project to your account and gives you a web address that ends in workers.dev.
+4. Open that address and create the owner account. If you left SETUP_CODE empty, the first person to open the address becomes the admin, so do this right away. You can add or change SETUP_CODE later in Cloudflare (Workers, openrepair-frontdesk, Settings, Variables and Secrets).
+5. In Settings, enter your shop name, time zone and opening hours.
+6. Upload your price list as a CSV file. The format is in SETTINGS.md.
+7. Check the AI model in Settings. Workers AI in your own account is the default and needs no key.
+8. Read the first message customers see, the one that says it is an automated assistant, and save it. You can reword it.
+9. Add the chat line to your website. See WIDGET.md.
 
-Until steps 4 to 7 are done, the assistant only takes messages and passes every chat to staff. The inbox lists what is still missing. See SETTINGS.md.
+Until steps 5 to 8 are done, the assistant only takes messages and passes every chat to staff. The inbox lists what is still missing. See SETTINGS.md.
 
 ## What Cloudflare creates
 
-One Worker, one Durable Object that holds your data, a Workers AI binding for the assistant, and the files of the staff app and the chat widget. Nothing else.
+One Worker, one Durable Object that holds your data, a Workers AI binding for the assistant, and the files of the staff app and the chat widget. Nothing else. Cloudflare also copies the project into your GitHub account and builds it there with its own build service, so later updates deploy the same way.
+
+No database, storage bucket or key has to be created first. The setup code is the only thing the deploy asks for.
 
 The address /health shows whether the app and its built-in checks are fine.
 
@@ -55,7 +58,10 @@ For testing and development you need Node.js 22.5 or newer.
 
 - npm install
 - npm test
+- npx wrangler login (the Workers AI binding always reaches Cloudflare, so local runs need you signed in to your own account)
 - npm run cf:dev (the app on the Cloudflare runtime at http://localhost:8787)
+
+The wrangler tool sends no usage data from this project: wrangler.jsonc turns it off and the .env file turns it off for the commands that do not read that setting. Put no secrets in .env, it is public. Local secrets go in .dev.vars, which is never committed.
 
 ## Remove it
 

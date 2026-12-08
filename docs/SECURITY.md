@@ -14,7 +14,7 @@ Customer messages go to the AI provider you chose so it can write a reply. With 
 
 ## Access
 
-- The first visitor creates the owner account, so open your app right after you deploy it, or set a SETUP_CODE secret first.
+- The first visitor creates the owner account. The deploy page asks for a SETUP_CODE; type one and setup asks for it before anyone can create that account. If you leave it empty, open your app right after you deploy it.
 - Passwords are stored as PBKDF2 hashes. Sessions use a signed cookie that scripts cannot read and that is only sent to your own app.
 - Ten failed sign ins for one email or address within 15 minutes lock further tries for a while.
 - Two roles: admin and staff. Settings, staff accounts and bulk download or delete are admin only.

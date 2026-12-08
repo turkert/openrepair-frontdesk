@@ -8,7 +8,8 @@ OpenRepair Front Desk is a free, open source AI receptionist for independent pho
 
 - npm install: Node.js 22.5 or newer is required (uses node:sqlite). The only package is wrangler, for development.
 - npm test: all tests (node --test). They must pass before any commit.
-- npm run cf:dev: the app on the Cloudflare runtime (wrangler dev).
+- npm run cf:dev: the app on the Cloudflare runtime (wrangler dev). Needs npx wrangler login first, because the Workers AI binding is always remote.
+- .env holds WRANGLER_SEND_METRICS=false only, because some wrangler commands ignore send_metrics. Never put secrets in it. test/deploy.test.js keeps the one-click deploy config clean.
 - npx wrangler deploy --dry-run --outdir /tmp/fd: check that the Worker bundles.
 
 ## Layout

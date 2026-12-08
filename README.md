@@ -4,17 +4,18 @@ A free, open source AI receptionist for independent phone repair shops. It answe
 
 Website: https://openrepairdesk.com
 
-**Status:** early. The website chat, the staff app and the settings work and are tested. It has not had a release yet, and some parts are still being built. See "What works today" below.
+**Status:** early. The website chat, the staff app and the settings work and are tested. Version 0.1.0 is the first release. Some parts are still being built. See "What works today" below.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-frontdesk)
 
 ## Set it up
 
 1. Click the button above and sign in to Cloudflare (or create a free account).
-2. Click Deploy. Cloudflare copies the project to your account and gives you a web address that ends in workers.dev.
-3. Open that address right away and create the owner account. The first person to open a fresh install becomes its admin. To lock that down, add a secret named SETUP_CODE first (see [docs/DEPLOY.md](docs/DEPLOY.md)).
-4. In Settings, enter your shop name, time zone and opening hours, upload your price list as a CSV file, and read and save the automated assistant line.
-5. Add one line to your website to show the chat button. See [docs/WIDGET.md](docs/WIDGET.md).
+2. Cloudflare asks for SETUP_CODE. Type a code that only you know (recommended), or leave it empty.
+3. Click Deploy. Cloudflare copies the project to your account and gives you a web address that ends in workers.dev.
+4. Open that address and create the owner account. If you set a SETUP_CODE, setup asks for it. If you left it empty, the first person to open the address becomes the admin, so do this right away. See [docs/DEPLOY.md](docs/DEPLOY.md).
+5. In Settings, enter your shop name, time zone and opening hours, upload your price list as a CSV file, and read and save the automated assistant line.
+6. Add one line to your website to show the chat button. See [docs/WIDGET.md](docs/WIDGET.md).
 
 ## What works today
 
@@ -72,8 +73,11 @@ Node.js 22.5 or newer. No runtime dependencies.
 ```
 npm install
 npm test
+npx wrangler login
 npm run cf:dev
 ```
+
+The app runs on your computer, but the Workers AI binding always reaches Cloudflare, so cf:dev needs you signed in to your own Cloudflare account.
 
 Read [AGENTS.md](AGENTS.md) before you change code.
 
