@@ -2,10 +2,13 @@
 
 All notable changes to OpenRepair Front Desk. Newest first.
 
-## Unreleased
+## 0.1.0 (2026-12-08)
 
-First code in the repository. Not released yet.
+The first release.
 
+- One-click deploy checked from a clean copy: the Deploy to Cloudflare page now asks for an optional SETUP_CODE, so a fresh install can be locked before anyone opens it. Nothing else has to be set up first.
+- The wrangler tool sends no usage data on any command. Some commands ignored the setting in wrangler.jsonc, so .env now turns it off too.
+- The developer guide says local runs need a Cloudflare sign in, because the Workers AI binding always reaches Cloudflare.
 - Project website in site/: one static page with screens from the app (sample shop, no prices), a diagram of how it fits together, no scripts and no tracking, ready for Cloudflare Pages or GitHub Pages.
 - Missed call text back with your own Twilio account: calls ring your phone first, a caller nobody answered gets one text (at most once in the period you set), texts from customers come to the inbox and staff answer them by text. STOP and START are honoured, and the opt out is kept through clean up. Settings has a Phone card with the Twilio addresses to paste.
 - Connect your OpenRepairPOS: the assistant quotes live POS prices, books into POS appointments and checks repairs by tracking code. Settings has a Test connection button. If the POS does not answer, the assistant offers to take a message.

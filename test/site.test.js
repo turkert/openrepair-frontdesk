@@ -39,7 +39,7 @@ test('the website states the supplier plainly, the honest costs and the early st
   assert.match(text, /cannot be switched off, hidden, replaced or joined by another supplier/);
   assert.doesNotMatch(text, /(sponsored|powered) by parts4cells/i);
   assert.match(text, /You pay your own providers directly/);
-  assert.match(text, /not released yet/);
+  assert.match(text, /Early version: 0\.1\.0 is the first release/);
   assert.match(text, /We're working on it/);
   assert.ok(HTML.includes('https://deploy.workers.cloudflare.com/?url=https://github.com/turkert/openrepair-frontdesk'));
 });

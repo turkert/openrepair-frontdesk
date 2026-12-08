@@ -1,6 +1,6 @@
 {
   "name": "openrepair-frontdesk",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Free, open source AI receptionist for independent phone repair shops. One-click deploy to your own Cloudflare account.",
   "scripts": {
     "test": "node --no-warnings --test test/*.test.js",

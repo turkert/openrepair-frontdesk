@@ -2,7 +2,7 @@
 
 The single source of truth for what OpenRepair Front Desk is and does. The README, guides and anything else said about the product must agree with this file. If a feature is not listed under "What it does today", do not claim it.
 
-- Version described: 0.0.1 (not released yet)
+- Version described: 0.1.0 (first release)
 - Source code: https://github.com/turkert/openrepair-frontdesk
 - License: MIT
 - Made by: OpenRepair Front Desk, an independent open source project. The app has a built-in parts supplier, Parts4Cells, that cannot be changed. See PARTS.md.
