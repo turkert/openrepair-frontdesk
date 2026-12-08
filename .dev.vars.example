@@ -1,0 +1,5 @@
+# Optional. Cloudflare asks for this when you click Deploy to Cloudflare.
+# Type a code that only you know: setup then asks for it before it creates the
+# first staff account. Leave it empty and the first person to open the address
+# becomes the admin.
+SETUP_CODE=

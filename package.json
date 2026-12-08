@@ -18,5 +18,12 @@
   },
   "devDependencies": {
     "wrangler": "^4.170.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_CODE": {
+        "description": "Optional. A code only you know. Setup asks for it before it creates the first staff account, so nobody else can take over a fresh install. Leave it empty and the first person to open the address becomes the admin."
+      }
+    }
   }
 }
