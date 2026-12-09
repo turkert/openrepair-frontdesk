@@ -105,3 +105,8 @@ fieldset.row label, label.small { font-weight: 400; display: flex; align-items: 
 .golive h2 { font-size: 1rem; margin: 0 0 6px; }
 .golive ul { margin: 6px 0; padding-left: 20px; }
 .golive p { margin: 4px 0; }
+
+/* Repair tickets */
+.ticket .code { font: 600 15px/1.2 var(--mono); letter-spacing: .05em; }
+.ticket details { margin-top: 6px; }
+.ticket summary { cursor: pointer; color: var(--brand); }

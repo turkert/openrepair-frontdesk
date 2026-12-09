@@ -81,7 +81,7 @@ function renderMessage(m) {
 
 // Placement 1: the part a booking needs, with its order link. The link is the
 // booking's part.order_url, built by src/parts.js on the server.
-function renderBooking(b, { canCancel = true } = {}) {
+function renderBooking(b, { canCancel = true, canTicket = false } = {}) {
   const part = b.part || {};
   const link = safeLink(part.order_url);
   return '<div class="booking" data-placement="booking_part_link" data-booking="' + esc(b.id) + '">' +
@@ -91,7 +91,10 @@ function renderBooking(b, { canCancel = true } = {}) {
     '<div class="small">Part needed: ' + esc(part.query) +
       (link ? ' &middot; <a class="order" href="' + esc(link) + '" target="_blank" rel="noopener">Order at ' + esc(part.supplier) + '</a>' : '') +
     '</div>' +
-    (canCancel && b.status === 'booked' ? '<div class="actions"><button type="button" class="btn danger" data-action="cancel-booking" data-id="' + esc(b.id) + '">Cancel booking</button></div>' : '') +
+    (b.ticket_code ? '<div class="small">Ticket <a href="#/tickets">' + esc(b.ticket_code) + '</a></div>' : '') +
+    (canCancel && b.status === 'booked' ? '<div class="actions">' +
+      (canTicket && !b.ticket_code ? '<button type="button" class="btn" data-action="start-ticket" data-id="' + esc(b.id) + '" data-device="' + esc(b.device) + '">Check in: start a ticket</button>' : '') +
+      '<button type="button" class="btn danger" data-action="cancel-booking" data-id="' + esc(b.id) + '">Cancel booking</button></div>' : '') +
     '</div>';
 }
 
@@ -193,6 +196,81 @@ function renderTestChat(detail, { ready = true } = {}) {
     '<button type="button" class="btn" data-action="test-start">New test chat</button>' +
     '<button type="button" class="btn danger" data-action="test-delete" data-id="' + esc(t.id) + '">Delete this test chat</button></div></form>' +
     '</section>';
+}
+
+// ------------------------------------------------------------------ repair tickets
+
+function dateOnly(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  if (!m) return '';
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+function statusList(suggestions) {
+  return '<datalist id="ticket-statuses">' + (suggestions || []).map((x) => '<option value="' + esc(x) + '">').join('') + '</datalist>';
+}
+
+function renderTicket(t, { isAdmin = false, canEdit = true } = {}) {
+  const id = esc(t.id);
+  const head = '<div class="actions"><strong class="code">' + esc(t.code) + '</strong><span class="pill brand">' + esc(t.status) + '</span>' +
+    (t.ready_at ? '<span class="small">Ready ' + esc(dateOnly(t.ready_at)) + '</span>' : '') +
+    (t.closed_at ? '<span class="pill">Picked up ' + esc(when(t.closed_at)) + '</span>' : '') + '</div>' +
+    '<div>' + esc(t.device) + (t.repair ? ', ' + esc(t.repair) : '') + '</div>' +
+    ((t.name || t.phone) ? '<div class="small">' + esc(t.name) + (t.name && t.phone ? ' &middot; ' : '') + esc(t.phone) + '</div>' : '') +
+    (t.note ? '<div class="small muted" style="white-space:pre-wrap">Staff note: ' + esc(t.note) + '</div>' : '');
+  const del = isAdmin ? '<button type="button" class="btn danger" data-action="ticket-delete" data-id="' + id + '">Delete</button>' : '';
+  if (!canEdit) return '<div class="booking ticket" data-ticket="' + id + '">' + head + (del ? '<div class="actions">' + del + '</div>' : '') + '</div>';
+  if (t.closed_at) {
+    return '<div class="booking ticket" data-ticket="' + id + '">' + head +
+      '<div class="actions"><button type="button" class="btn" data-action="ticket-reopen" data-id="' + id + '">Reopen</button>' + del + '</div></div>';
+  }
+  const f = (name, label, value, extra) => '<div><label for="t' + id + '-' + name + '">' + label + '</label><input id="t' + id + '-' + name + '" name="' + name + '" value="' + esc(value) + '"' + (extra || '') + '></div>';
+  return '<div class="booking ticket" data-ticket="' + id + '">' + head +
+    '<form data-form="ticket-edit" data-id="' + id + '">' +
+    '<div class="row">' + f('status', 'Status the customer sees', t.status, ' required maxlength="80" list="ticket-statuses"') +
+    f('ready_at', 'Ready date', t.ready_at, ' type="date"') +
+    '<button class="btn primary" type="submit">Save</button></div>' +
+    '<details><summary class="small">Edit details</summary>' +
+    '<div class="row">' + f('device', 'Device', t.device, ' required maxlength="120"') + f('repair', 'Repair', t.repair, ' maxlength="120"') + '</div>' +
+    '<div class="row">' + f('name', 'Customer name', t.name, ' maxlength="80"') + f('phone', 'Customer phone', t.phone, ' maxlength="40"') + f('code', 'Tracking code', t.code, ' required maxlength="40"') + '</div>' +
+    '<label for="t' + id + '-note">Staff note (customers never see it)</label><textarea id="t' + id + '-note" name="note" maxlength="2000">' + esc(t.note) + '</textarea>' +
+    '</details></form>' +
+    '<div class="actions"><button type="button" class="btn" data-action="ticket-close" data-id="' + id + '">Picked up</button>' + del + '</div></div>';
+}
+
+function renderTickets(r, { isAdmin = false, q = '' } = {}) {
+  const list = r.tickets || [];
+  if (r.uses_pos) {
+    return '<section class="card"><h2>Repair tickets</h2><p>Repair status comes from your OpenRepairPOS. The assistant asks the customer for the tracking code and reads the status and ready date there. Add and change tickets in the POS.</p>' +
+      (list.length ? '<h3>Tickets kept here from before</h3>' + list.map((t) => renderTicket(t, { isAdmin, canEdit: false })).join('') : '') + '</section>';
+  }
+  const add = '<section class="card"><h2>Add a repair ticket</h2>' +
+    '<p class="small muted">Give the customer the tracking code. When they ask the assistant about their repair with that code, it tells them the status and the ready date, nothing else.</p>' +
+    '<form data-form="ticket-add">' +
+    '<div class="row"><div><label for="nt-device">Device</label><input id="nt-device" name="device" required maxlength="120" placeholder="For example iPhone 13"></div>' +
+    '<div><label for="nt-repair">Repair</label><input id="nt-repair" name="repair" maxlength="120"></div></div>' +
+    '<div class="row"><div><label for="nt-name">Customer name</label><input id="nt-name" name="name" maxlength="80"></div>' +
+    '<div><label for="nt-phone">Customer phone</label><input id="nt-phone" name="phone" maxlength="40" type="tel"></div></div>' +
+    '<div class="row"><div><label for="nt-status">Status the customer sees</label><input id="nt-status" name="status" maxlength="80" list="ticket-statuses" value="' + esc((r.status_suggestions || [])[0] || '') + '"></div>' +
+    '<div><label for="nt-ready">Ready date</label><input id="nt-ready" name="ready_at" type="date"></div>' +
+    '<div><label for="nt-code">Tracking code</label><input id="nt-code" name="code" maxlength="40" placeholder="Leave empty to make one"></div></div>' +
+    '<label for="nt-note">Staff note (customers never see it)</label><textarea id="nt-note" name="note" maxlength="2000"></textarea>' +
+    '<div class="actions"><button class="btn primary" type="submit">Add ticket</button></div></form></section>';
+  const tabs = '<div class="actions" role="group" aria-label="Which tickets">' +
+    '<a class="btn' + (r.open ? ' primary' : '') + '" href="#/tickets"' + (r.open ? ' aria-current="page"' : '') + '>In the shop</a>' +
+    '<a class="btn' + (!r.open ? ' primary' : '') + '" href="#/tickets/done"' + (!r.open ? ' aria-current="page"' : '') + '>Picked up</a></div>' +
+    '<form data-form="ticket-search" class="row" role="search"><div><label for="ticket-q">Find a ticket</label><input id="ticket-q" name="q" maxlength="80" value="' + esc(q) + '" placeholder="Code, name, phone or device"></div><button class="btn" type="submit">Find</button></form>';
+  const shown = list.length ? list.map((t) => renderTicket(t, { isAdmin })).join('') : '<p class="muted">' + (q ? 'No tickets match.' : r.open ? 'No repairs in the shop.' : 'No picked up repairs.') + '</p>';
+  return statusList(r.status_suggestions) + add + '<section class="card"><h2>' + (r.open ? 'Repairs in the shop' : 'Picked up') + '</h2>' + tabs + shown + '</section>';
+}
+
+function readTicketForm(values) {
+  const out = {};
+  for (const k of ['code', 'name', 'phone', 'device', 'repair', 'status', 'ready_at', 'note']) {
+    if (k in values) out[k] = String(values[k] == null ? '' : values[k]).trim();
+  }
+  if (out.code === '') delete out.code;
+  return out;
 }
 
 function renderUsers(users, me) {
@@ -441,7 +519,7 @@ function renderPreview(p) {
 
 // ------------------------------------------------------------------ browser app
 
-const STATE = { me: null, shop: '', view: 'inbox', selected: null, list: [], filter: 'active', health: null, golive: null, timer: null, upload: null, testChat: null };
+const STATE = { me: null, shop: '', view: 'inbox', selected: null, list: [], filter: 'active', health: null, golive: null, timer: null, upload: null, testChat: null, ticketsOpen: true, ticketQ: '' };
 
 async function api(method, url, body) {
   const init = { method, credentials: 'same-origin', headers: {} };
@@ -516,7 +594,7 @@ function showAuth(status) {
 }
 
 function shell() {
-  const nav = [['inbox', 'Inbox'], ['messages', 'Messages taken'], ['bookings', 'Bookings'], ['test', 'Test chat']];
+  const nav = [['inbox', 'Inbox'], ['messages', 'Messages taken'], ['bookings', 'Bookings'], ['tickets', 'Repair tickets'], ['test', 'Test chat']];
   if (STATE.me && STATE.me.role === 'admin') nav.push(['settings', 'Settings'], ['team', 'Staff accounts']);
   return '<header class="bar"><h1>' + esc(STATE.shop || 'Front Desk') + '</h1><nav aria-label="Main">' +
     nav.map(([k, label]) => '<a href="#/' + k + '"' + (STATE.view === k ? ' aria-current="page"' : '') + '>' + esc(label) + '</a>').join('') +
@@ -573,7 +651,12 @@ async function viewBookings() {
   const from = new Date(Date.now() - 86400000).toISOString();
   const r = await staffGet('/bookings?from=' + encodeURIComponent(from));
   return '<section class="card"><h2>Upcoming bookings</h2>' +
-    (r.bookings.length ? r.bookings.map((b) => renderBooking(b)).join('') : '<p class="muted">No bookings yet.</p>') + '</section>';
+    (r.bookings.length ? r.bookings.map((b) => renderBooking(b, { canTicket: r.tickets_here })).join('') : '<p class="muted">No bookings yet.</p>') + '</section>';
+}
+
+async function viewTickets() {
+  const r = await staffGet('/tickets?open=' + (STATE.ticketsOpen ? '1' : '0') + '&q=' + encodeURIComponent(STATE.ticketQ || ''));
+  return renderTickets(r, { isAdmin: STATE.me && STATE.me.role === 'admin', q: STATE.ticketQ || '' });
 }
 
 async function viewTeam() {
@@ -605,13 +688,15 @@ async function viewSettings() {
   return notices() + renderSettings({ ...(await staffGet('/settings')), origin: location.origin });
 }
 
-const VIEWS = { inbox: viewInbox, messages: viewMessages, bookings: viewBookings, test: viewTest, settings: viewSettings, team: viewTeam };
+const VIEWS = { inbox: viewInbox, messages: viewMessages, bookings: viewBookings, tickets: viewTickets, test: viewTest, settings: viewSettings, team: viewTeam };
 
 function readRoute() {
-  const m = /^#\/(inbox|messages|bookings|test|settings|team)(?:\/(\d+))?$/.exec(location.hash);
+  const m = /^#\/(inbox|messages|bookings|tickets|test|settings|team)(?:\/(\d+|done))?$/.exec(location.hash);
   if (!m) return false;
+  if (m[2] === 'done' && m[1] !== 'tickets') return false;
   STATE.view = m[1];
   if (m[1] === 'inbox') STATE.selected = m[2] || null;
+  if (m[1] === 'tickets') { STATE.ticketsOpen = m[2] !== 'done'; STATE.ticketQ = ''; }
   return true;
 }
 
@@ -748,6 +833,20 @@ const FORMS = {
     toast('Deleted ' + r.deleted.conversations + ' conversations.');
     await render();
   },
+  async 'ticket-add'(form) {
+    const r = await staffPost('/tickets', readTicketForm(formData(form)));
+    toast('Ticket ' + r.ticket.code + ' added. Give the customer this code.');
+    await render();
+  },
+  async 'ticket-edit'(form) {
+    await staffPut('/tickets/' + form.dataset.id, readTicketForm(formData(form)));
+    toast('Ticket saved.');
+    await render();
+  },
+  async 'ticket-search'(form) {
+    STATE.ticketQ = form.elements.q.value.trim();
+    await render();
+  },
   async 'add-user'(form) {
     await staffPost('/users', formData(form));
     toast('Account added.');
@@ -769,6 +868,19 @@ const ACTIONS = {
     if (!window.confirm('Cancel this booking? The customer is not told automatically.')) return;
     await staffPost('/bookings/' + el.dataset.id + '/cancel');
     toast('Booking cancelled.');
+    await render();
+  },
+  'start-ticket': async (el) => {
+    const r = await staffPost('/tickets', { booking_id: Number(el.dataset.id), device: el.dataset.device });
+    toast('Ticket ' + r.ticket.code + ' started. Give the customer this code.');
+    location.hash = '#/tickets';
+  },
+  'ticket-close': async (el) => { await staffPost('/tickets/' + el.dataset.id + '/close'); toast('Marked as picked up.'); await render(); },
+  'ticket-reopen': async (el) => { await staffPost('/tickets/' + el.dataset.id + '/reopen'); toast('Ticket reopened.'); await render(); },
+  'ticket-delete': async (el) => {
+    if (!window.confirm('Delete this ticket? The assistant can no longer find it by its code. This cannot be undone.')) return;
+    await staffPost('/tickets/' + el.dataset.id + '/delete');
+    toast('Ticket deleted.');
     await render();
   },
   'delete-conversation': async (el) => {
@@ -854,7 +966,7 @@ function start() {
 if (typeof document !== 'undefined') start();
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    esc, safeLink, pill, renderGoLive, renderTestChat, renderTestMessage, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
+    esc, safeLink, pill, dateOnly, renderTicket, renderTickets, readTicketForm, renderGoLive, renderTestChat, renderTestMessage, renderBooking, renderPartsPanel, renderConversation, renderConversationList, renderMessage, renderInboxMessage, renderUsers,
     WEEKDAYS, commaList, lineList, formatCanned, parseCanned, formatClosures, parseClosures, hoursByDay, readHoursForm, readSettingsForm, renderSettings, renderPreview, renderPosTest,
   };
 }

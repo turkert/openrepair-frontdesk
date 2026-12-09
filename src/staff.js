@@ -30,6 +30,12 @@
 //   POST /api/staff/inbox-messages/:id/handled
 //   GET  /api/staff/bookings?from=&to=&status=
 //   POST /api/staff/bookings/:id/cancel
+//   GET  /api/staff/tickets?open=1|0&q=          repair tickets (see src/tickets.js)
+//   POST /api/staff/tickets                      add a ticket, optionally from a booking
+//   PUT  /api/staff/tickets/:id                  change status, ready date and details
+//   POST /api/staff/tickets/:id/close            picked up
+//   POST /api/staff/tickets/:id/reopen
+//   POST /api/staff/tickets/:id/delete           admin
 //   GET  /api/staff/parts                        the parts panel
 //   POST /api/staff/parts/search                 a search link for the panel's search box
 //   GET  /api/staff/users                        admin
@@ -68,6 +74,7 @@ const privacy = require('./privacy');
 const testchat = require('./testchat');
 const phone = require('./phone');
 const twilio = require('./connectors/twilio');
+const tickets = require('./tickets');
 const { AuthError } = require('./auth');
 
 const COOKIE = 'orfd_session';
@@ -369,12 +376,46 @@ function createStaffApi({ db, auth, clock, providerSet = () => false, getProvide
     const status = q('status');
     if (status && !['booked', 'cancelled', 'done', 'no_show'].includes(status)) throw new StaffError(400, 'Unknown booking status.');
     for (const k of ['from', 'to']) if (q(k) && Number.isNaN(Date.parse(q(k)))) throw new StaffError(400, k + ' must be a date.');
-    return { bookings: store.listBookings(db, { from: q('from'), to: q('to'), status }) };
+    // The ticket started from each booking, so staff see which ones are checked in.
+    const codes = new Map(db.all('SELECT booking_id, code FROM tickets WHERE booking_id IS NOT NULL').map((r) => [r.booking_id, r.code]));
+    return {
+      bookings: store.listBookings(db, { from: q('from'), to: q('to'), status }).map((b) => ({ ...b, ticket_code: codes.get(b.id) || null })),
+      tickets_here: !tickets.usesPos(db),
+    };
   });
   add('POST', '/bookings/:id/cancel', 'staff', async (c) => {
     await readBody(c.request, []);
     if (!store.getBooking(db, c.id)) throw new StaffError(404, 'Booking not found.');
     return { booking: store.cancelBooking(db, c.id, actorOf(c), at()) };
+  });
+
+  // ---- repair tickets
+  add('GET', '/tickets', 'staff', (c) => {
+    const open = c.query.get('open') !== '0';
+    return {
+      tickets: tickets.listTickets(db, { open, q: c.query.get('q') || '' }),
+      open, uses_pos: tickets.usesPos(db), status_suggestions: tickets.STATUS_SUGGESTIONS,
+    };
+  });
+  add('POST', '/tickets', 'staff', async (c) => {
+    const b = await readBody(c.request, tickets.FIELDS);
+    return { ticket: tickets.createTicket(db, b, actorOf(c), clock()) };
+  });
+  add('PUT', '/tickets/:id', 'staff', async (c) => {
+    const b = await readBody(c.request, tickets.FIELDS.filter((k) => k !== 'booking_id'));
+    return { ticket: tickets.updateTicket(db, c.id, b, actorOf(c), clock()) };
+  });
+  add('POST', '/tickets/:id/close', 'staff', async (c) => {
+    await readBody(c.request, []);
+    return { ticket: tickets.closeTicket(db, c.id, actorOf(c), clock()) };
+  });
+  add('POST', '/tickets/:id/reopen', 'staff', async (c) => {
+    await readBody(c.request, []);
+    return { ticket: tickets.reopenTicket(db, c.id, actorOf(c), clock()) };
+  });
+  add('POST', '/tickets/:id/delete', 'admin', async (c) => {
+    await readBody(c.request, []);
+    return tickets.deleteTicket(db, c.id, actorOf(c), clock());
   });
 
   add('GET', '/parts', 'staff', () => partsPanel(db, clock()));
@@ -527,7 +568,7 @@ function createStaffApi({ db, auth, clock, providerSet = () => false, getProvide
       if (out instanceof Response) return out;
       return json(200, out, headers);
     } catch (e) {
-      if (e instanceof StaffError || e instanceof AuthError) return json(e.status, { error: e.message });
+      if (e instanceof StaffError || e instanceof AuthError || e instanceof tickets.TicketError) return json(e.status, { error: e.message });
       if (e && e.status === 400 && typeof e.message === 'string') return json(400, { error: e.message });
       return json(500, { error: 'Something went wrong. Please try again.' });
     }

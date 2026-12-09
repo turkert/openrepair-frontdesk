@@ -182,7 +182,7 @@ function deleteAllConversations(db, actor, now) {
 
 // Deletes what is older than the shop's retention_days: conversations whose last
 // message is older (unless a message taken in them is still open), handled messages taken outside a conversation, missed call
-// records, and old rate limit counters. Bookings are kept. Returns the counts
+// records, repair tickets picked up before then, and old rate limit counters. Bookings are kept. Returns the counts
 // and whether more is left for another pass.
 function prune(db, nowMs, days) {
   const keep = Number.isInteger(days) && days > 0 ? days : settingsStore.getSettings(db).retention_days;
@@ -194,9 +194,11 @@ function prune(db, nowMs, days) {
     const out = removeConversations(db, ids.slice(0, PRUNE_BATCH));
     out.messages_taken += db.run('DELETE FROM inbox_messages WHERE conversation_id IS NULL AND handled_at IS NOT NULL AND created_at < ?', cutoff).changes;
     out.missed_calls = db.run('DELETE FROM missed_calls WHERE at < ?', cutoff).changes;
+    // Repair tickets picked up longer ago than that. Open tickets are kept.
+    out.tickets = db.run('DELETE FROM tickets WHERE closed_at IS NOT NULL AND closed_at < ?', cutoff).changes;
     db.run('DELETE FROM counters WHERE window_start < ?', iso(nowMs - 2 * DAY));
     out.contacts += removeOrphanContacts(db, db.all('SELECT id FROM contacts WHERE created_at < ?', cutoff).map((r) => r.id));
-    if (out.conversations || out.messages_taken || out.missed_calls || out.contacts) {
+    if (out.conversations || out.messages_taken || out.missed_calls || out.contacts || out.tickets) {
       audit(db, 'retention', 'retention.prune', out.conversations + ' conversations older than ' + keep + ' days', nowMs);
     }
     return { ...out, retention_days: keep, cutoff, more };

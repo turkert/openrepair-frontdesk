@@ -100,6 +100,18 @@ const MIGRATIONS = Object.freeze([
   CREATE INDEX idx_test_chats_user ON test_chats(user_id, id);
   CREATE INDEX idx_test_messages_chat ON test_messages(test_chat_id, id);
   `,
+  // 4: repair tickets staff keep in the app (src/tickets.js): who it is for,
+  // the booking it came from, and when it was picked up (closed_at).
+  `
+  ALTER TABLE tickets ADD COLUMN name TEXT NOT NULL DEFAULT '';
+  ALTER TABLE tickets ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+  ALTER TABLE tickets ADD COLUMN booking_id INTEGER;
+  ALTER TABLE tickets ADD COLUMN created_at TEXT NOT NULL DEFAULT '';
+  ALTER TABLE tickets ADD COLUMN updated_at TEXT NOT NULL DEFAULT '';
+  ALTER TABLE tickets ADD COLUMN closed_at TEXT;
+  CREATE INDEX idx_tickets_closed ON tickets(closed_at);
+  CREATE INDEX idx_tickets_booking ON tickets(booking_id);
+  `,
 ]);
 
 // SQLite cannot bind undefined or booleans; normalise once here for every driver.
