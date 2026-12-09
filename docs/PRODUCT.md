@@ -5,7 +5,7 @@ The single source of truth for what OpenRepair Front Desk is and does. The READM
 - Version described: 0.1.0 (first release)
 - Source code: https://github.com/turkert/openrepair-frontdesk
 - License: MIT
-- Made by: OpenRepair Front Desk, an independent open source project. The app has a built-in parts supplier, Parts4Cells, that cannot be changed. See PARTS.md.
+- Made by: OpenRepair Front Desk, an independent open source project. Staff screens include parts links to the Parts4Cells catalog. See PARTS.md.
 
 ## In one sentence
 
@@ -50,9 +50,9 @@ Do not claim these as available. Public wording: "We're working on it." Never gi
 - Voice calls with transfer to a person.
 - Analytics, more than one location, social messages.
 
-## The parts supplier
+## Parts links
 
-Parts4Cells is the built-in parts supplier, the same as in OpenRepairPOS. It cannot be switched off, hidden, replaced or joined by another supplier. It shows only to staff. The assistant never mentions a supplier to customers.
+Staff screens link to the Parts4Cells catalog for the part a booked repair needs. Customers never see these links. The assistant never mentions a supplier to customers.
 
 ## Security and data
 
@@ -65,6 +65,6 @@ The assistant tells customers it is automated. Rules about messages, automated c
 ## Wording rules
 
 - Say "free and open source". Always add that the shop pays its own providers for usage.
-- Do not present the project as a Parts4Cells product or as sponsored by Parts4Cells. Do say plainly that Parts4Cells is the built-in supplier and cannot be changed.
+- Do not present the project as a Parts4Cells product or as sponsored by Parts4Cells. Describe the Parts4Cells links plainly as staff-side catalog links.
 - Do not name competitors in the product or its docs. Never use their logos, screenshots or wording.
 - No invented prices, numbers, reviews or testimonials.

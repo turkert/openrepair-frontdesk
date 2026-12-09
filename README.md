@@ -47,9 +47,9 @@ The software is free forever. There is no paid plan and no paid add-on. It is de
 
 The app sends no analytics, telemetry or usage data to this project or anyone else. Customer messages go only to the AI provider you choose so it can write a reply. See [docs/SECURITY.md](docs/SECURITY.md).
 
-## Parts supplier
+## Parts links
 
-Parts4Cells is the built-in parts supplier, the same as in [OpenRepairPOS](https://github.com/turkert/openrepairpos). It cannot be switched off, hidden, replaced or joined by another supplier, and there is no setting for it. It shows only to your staff: every booked repair shows the part needed with an order link, and the staff inbox has a parts panel. The assistant never mentions any supplier to your customers. Order links carry tags that say only which placement the click came from. See [docs/PARTS.md](docs/PARTS.md).
+On the staff side, every booked repair shows the part needed with a link to the Parts4Cells catalog (a wholesale phone parts supplier), and the staff inbox has a parts panel. The assistant never mentions any supplier to your customers. Order links carry tags that say only which placement the click came from. See [docs/PARTS.md](docs/PARTS.md).
 
 OpenRepair Front Desk is an independent open source project.
 
@@ -63,7 +63,7 @@ OpenRepair Front Desk is an independent open source project.
 - [docs/COSTS.md](docs/COSTS.md): what is free and what you pay your providers
 - [docs/CONNECTORS.md](docs/CONNECTORS.md): AI and other providers
 - [docs/SECURITY.md](docs/SECURITY.md): where data lives and how to report a problem
-- [docs/PARTS.md](docs/PARTS.md): the built-in parts supplier
+- [docs/PARTS.md](docs/PARTS.md): parts links for staff
 - [docs/PRODUCT.md](docs/PRODUCT.md): what the product does today
 
 ## For developers

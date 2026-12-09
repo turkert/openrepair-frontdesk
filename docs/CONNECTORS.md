@@ -57,4 +57,4 @@ A connector is one plain JavaScript file in src/connectors that exports the func
 
 ## No parts supplier connector
 
-There is no parts supplier connector type. Parts4Cells is the built-in parts supplier and lives in the core code. A connector, webhook, API call or MCP tool cannot add a supplier, remove it or change its links. See PARTS.md.
+Parts links are covered in PARTS.md.

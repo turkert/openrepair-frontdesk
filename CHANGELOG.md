@@ -22,5 +22,5 @@ The first release.
 - Settings screens for shop details, hours, closed dates, price list upload, assistant texts, booking rules and the AI provider.
 - AI providers: Workers AI, OpenAI compatible services and Anthropic.
 - Conversation download as JSON or CSV, delete, and automatic clean up.
-- Built-in parts supplier module with startup and health checks.
+- Staff-side parts links module.
 - Deploy to Cloudflare button, wrangler config with wrangler usage reporting turned off, and the docs set.
