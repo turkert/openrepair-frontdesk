@@ -36,7 +36,7 @@ Bookings are kept in the app with your own slot rules. Calendar feeds and calend
 
 Where prices, bookings and repair status come from. There are two to choose from in Settings, under Prices, bookings and repair status.
 
-- The price list you upload (the default).
+- The price list you upload (the default). Repair status then comes from the repair tickets your staff keep in the staff app, under Repair tickets.
 - Your own [OpenRepairPOS](https://github.com/turkert/openrepairpos). Type the address you open your POS at and an API key made in OpenRepairPOS under Settings, AI and API, save, then press Test connection. It should show your shop name.
 
 With OpenRepairPOS connected:

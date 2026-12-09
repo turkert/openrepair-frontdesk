@@ -2,6 +2,10 @@
 
 All notable changes to OpenRepair Front Desk. Newest first.
 
+## Unreleased
+
+- Repair tickets for shops without a POS. Staff add a ticket when a device comes in, or check in a booking with one click, and give the customer the tracking code. They change the status and ready date as the repair moves on, mark it picked up, and find tickets by code, name, phone or device. When a customer asks with the code, the assistant tells them the status and ready date only. Picked up tickets are deleted by the daily clean up after your retention period. Shops on OpenRepairPOS keep their tickets in the POS.
+
 ## 0.1.0 (2026-12-08)
 
 The first release.

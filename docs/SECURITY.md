@@ -24,7 +24,7 @@ Customer messages go to the AI provider you chose so it can write a reply. With 
 
 - The chat widget has message limits per visitor address and per chat.
 - The assistant can use only a small fixed set of tools. It never sees staff accounts, keys or other customers' conversations.
-- Repair status needs the tracking code and returns only the status and the ready date. With OpenRepairPOS connected, it uses the POS public tracking address, never the POS ticket tools, which return customer details.
+- Repair status needs the tracking code and returns only the status and the ready date. A customer's name, phone and the staff note on a repair ticket never reach the AI model. Codes the app makes are six random letters and digits from a 31 character set. With OpenRepairPOS connected, it uses the POS public tracking address, never the POS ticket tools, which return customer details.
 - Calls and texts from Twilio are accepted only with a valid X-Twilio-Signature made with your own auth token. Anything else is refused before it is read or stored. Texts from one number are capped at 30 an hour, and a text Twilio sends twice is stored once.
 - The Twilio auth token is stored like the AI key: never shown again after saving, and sent only to Twilio.
 - The OpenRepairPOS API key is stored like the AI key: never shown again after saving, and sent only to the POS address the shop typed, in a header, never in the address.

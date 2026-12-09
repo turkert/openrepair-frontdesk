@@ -22,6 +22,7 @@ OpenRepair Front Desk is a free, open source AI receptionist for independent pho
 | src/pricelist.js, src/slots.js | Price list parsing and matching, booking slot rules |
 | src/store.js, src/settings.js, src/privacy.js | Data access, the closed settings list, export, delete and clean up |
 | src/phone.js | Missed call text back, texts in, STOP and START |
+| src/tickets.js | Repair tickets staff keep when the shop does not use OpenRepairPOS; check_status reads them |
 | src/golive.js, src/testchat.js | The go-live check, and staff test chats that never reach customers |
 | src/auth.js, src/staff.js | Staff sign in and the staff API |
 | src/connectors/ | The connector registry, the AI provider connectors, the MCP client, the OpenRepairPOS data source and Twilio |
