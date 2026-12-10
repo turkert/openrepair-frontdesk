@@ -28,7 +28,7 @@ Columns: `device` and `repair` are needed. `brand`, `price`, `price_max`, `minut
 
 ## What is not a setting
 
-Parts links. The staff-side Parts4Cells catalog links have no settings. See docs/PARTS.md.
+The parts supplier. Parts4Cells is the built-in parts supplier and cannot be switched off, replaced or joined by another supplier. There is no setting, column or field for it. See docs/PARTS.md.
 
 ## Not built yet
 
