@@ -10,7 +10,7 @@ Your settings, price list, opening hours and closed dates, conversations, messag
 
 ## What leaves your account
 
-Customer messages go to the AI provider you chose so it can write a reply. With Workers AI that stays inside your own Cloudflare account. If you switch on missed call text back, texts go to Twilio with your own account so it can deliver them. Nothing else is sent. Parts order links open only when someone on your team clicks them.
+Customer messages go to the AI provider you chose so it can write a reply. With Workers AI that stays inside your own Cloudflare account. If you switch on missed call text back or texting, texts go to Twilio with your own account so it can deliver them. Nothing else is sent. Parts order links open only when someone on your team clicks them.
 
 ## Access
 

@@ -4,6 +4,7 @@ All notable changes to OpenRepair Front Desk. Newest first.
 
 ## Unreleased
 
+- The assistant can answer texts to your Twilio number. It is off until you switch it on in Settings, Phone. It quotes, books, checks repairs and takes messages by text with the same reply check as the website chat, says it is automated in its first text, and goes quiet when a person is needed or staff take over. You can limit it to opening hours. STOP is honoured, and a reply that could not be sent shows in the inbox. Each text is billed by Twilio.
 - Repair tickets for shops without a POS. Staff add a ticket when a device comes in, or check in a booking with one click, and give the customer the tracking code. They change the status and ready date as the repair moves on, mark it picked up, and find tickets by code, name, phone or device. When a customer asks with the code, the assistant tells them the status and ready date only. Picked up tickets are deleted by the daily clean up after your retention period. Shops on OpenRepairPOS keep their tickets in the POS.
 
 ## 0.1.0 (2026-12-08)

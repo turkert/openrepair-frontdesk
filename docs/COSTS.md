@@ -21,7 +21,7 @@ Workers AI in your own account is the default. If you choose another provider in
 
 ## Phone and messages
 
-Missed call text back uses your own Twilio account. Twilio bills you directly for the number, for the minutes of each call passed on to your phone, and for each text sent and received. WhatsApp and voice are not built yet; they will use your own accounts too. See the providers' own price pages:
+Missed call text back uses your own Twilio account. Twilio bills you directly for the number, for the minutes of each call passed on to your phone, and for each text sent and received. If you let the assistant answer texts, each of its replies is a text you pay for, and each answer also uses your AI model. Phone companies count a long text as several, and the first reply in a conversation is longer because it says it is automated and how to stop. The assistant sends at most 40 texts in one conversation a day. WhatsApp and voice are not built yet; they will use your own accounts too. See the providers' own price pages:
 
 - Twilio pricing: https://www.twilio.com/en-us/pricing
 - WhatsApp Business pricing: https://developers.facebook.com/docs/whatsapp/pricing

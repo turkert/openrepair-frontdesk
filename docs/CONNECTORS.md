@@ -16,7 +16,7 @@ Keys are stored in your own Durable Object and shown masked after saving. The mo
 
 Text channels.
 
-- Twilio SMS (twilio_sms). Texts from customers land in the staff inbox as SMS conversations, and staff replies go out as texts from your Twilio number. The assistant answering texts on its own: we're working on it.
+- Twilio SMS (twilio_sms). Texts from customers land in the staff inbox as SMS conversations, and staff replies go out as texts from your Twilio number. The assistant can answer texts too when you switch it on in Settings, under Phone. Its replies go out the same way.
 - WhatsApp: we're working on it.
 
 ## Telephony
