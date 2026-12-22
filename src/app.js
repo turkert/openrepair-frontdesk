@@ -13,7 +13,8 @@
 //   POST /api/chat/history    the visible messages of a chat, for reloads and staff replies
 //   POST /api/twilio/voice    Twilio: a call came in; ring the shop's own phone
 //   POST /api/twilio/dial     Twilio: how that ringing ended; text the caller if missed
-//   POST /api/twilio/sms      Twilio: a text came in; it goes to the staff inbox
+//   POST /api/twilio/sms      Twilio: a text came in; it goes to the staff inbox,
+//                             and the assistant answers it when that is switched on
 //                             (all three check the X-Twilio-Signature; see src/phone.js)
 //   /api/staff/...            the staff API: sign in, inbox, takeover, bookings,
 //                             parts panel, staff accounts (see src/staff.js)
@@ -40,6 +41,7 @@ const golive = require('./golive');
 const privacy = require('./privacy');
 const testchat = require('./testchat');
 const phone = require('./phone');
+const smsreply = require('./smsreply');
 const twilio = require('./connectors/twilio');
 const settingsStore = require('./settings');
 
@@ -183,13 +185,21 @@ function streamResponse(work) {
 
 // fetch: what the OpenRepairPOS data source calls the shop's POS with;
 // globalThis.fetch when not given. Tests pass a mock.
-function createApp({ db, provider, appScript, now, setupCode, passwordIterations, fetch: fetchFn } = {}) {
+// background: keeps the app alive until a promise is done, for work that goes on
+// after the response (ctx.waitUntil on Cloudflare).
+function createApp({ db, provider, appScript, now, setupCode, passwordIterations, fetch: fetchFn, background } = {}) {
   if (!db) throw new Error('createApp needs a database');
   const clock = () => (now ? new Date(now()).getTime() : Date.now());
   const auth = createAuth(db, { setupCode, iterations: passwordIterations, now: clock });
   const getProvider = () => (typeof provider === 'function' ? provider() : provider) || NO_PROVIDER;
   const providerSet = () => !getProvider().notSetUp;
   const staff = createStaffApi({ db, auth, clock, providerSet, getProvider, fetch: fetchFn });
+
+  const texts = smsreply.createResponder({
+    db, getProvider, clock, fetch: fetchFn,
+    getSms: () => { const tw = twilio.fromSettings(settingsStore.getSettings(db), { fetch: fetchFn }); return tw && tw.sms; },
+  });
+  try { texts.recover(); } catch (e) { /* the health check reports a broken database */ }
 
   // The startup self check, kept for the health route.
   let startup;
@@ -248,8 +258,12 @@ function createApp({ db, provider, appScript, now, setupCode, passwordIterations
     }
     if (action === 'sms') {
       const msg = tw.sms.parseInbound(params);
-      phone.inboundText(db, { from: msg.from, body: msg.body, ref: msg.ref, now: nowMs });
-      // No automatic reply. Twilio answers STOP and START itself.
+      const r = phone.inboundText(db, { from: msg.from, body: msg.body, ref: msg.ref, now: nowMs });
+      // Twilio waits only a few seconds, so the answer goes out as its own text.
+      if (r.answer) {
+        const work = texts.answer(r.conversation_id);
+        if (background) background(work);
+      }
       return twilio.twimlResponse('');
     }
     return new Response('Not found', { status: 404 });

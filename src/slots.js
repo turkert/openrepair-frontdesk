@@ -178,6 +178,14 @@ function bookingSpan(b, settings) {
   return [start, end];
 }
 
+// Whether the shop is open at an instant, by its hours and closed dates.
+function isOpenAt({ hours, closures, timezone }, ms) {
+  const w = wallParts(ms, timezone);
+  if (closedDays(closures).has(isoDay(w))) return false;
+  const minutes = w.h * 60 + w.mi;
+  return readHours(hours).rows.some((r) => r.weekday === weekdayOf(w) && r.opens <= minutes && minutes < r.closes);
+}
+
 function overlapping(bookings, start, end, settings) {
   let n = 0;
   for (const b of bookings || []) {
@@ -372,5 +380,5 @@ function planBooking(input, request = {}) {
 }
 
 module.exports = Object.freeze({
-  DEFAULTS, readSettings, readHours, clockMinutes, wallToUtc, slotText, listSlots, checkStart, planBooking, normalisePhone,
+  DEFAULTS, readSettings, readHours, clockMinutes, wallToUtc, isOpenAt, slotText, listSlots, checkStart, planBooking, normalisePhone,
 });

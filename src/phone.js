@@ -6,8 +6,8 @@
 // picks up (no answer, busy, failed), the caller gets one text with the shop's
 // own wording, at most once per caller in the period set in Settings. Replies
 // to that text, and any other text to the Twilio number, land in the staff
-// inbox as an SMS conversation, and staff answer from there. The assistant does
-// not answer texts yet; we're working on it.
+// inbox as an SMS conversation. Staff answer from there, or the assistant does when
+// the shop has switched that on (sms_assistant, see src/smsreply.js).
 //
 // Opt out: a text that is only STOP (or one of the other usual opt out words)
 // marks the number, and no text is sent to it again, missed call or staff
@@ -17,6 +17,7 @@
 // sms is a messaging connector with send({ to, body }) (src/connectors/twilio.js).
 // Nothing here calls the network itself.
 
+const slots = require('./slots');
 const store = require('./store');
 const settingsStore = require('./settings');
 
@@ -36,7 +37,7 @@ function missedCallText(settings) {
   const own = String(settings.missed_call_text || '').trim();
   const name = String(settings.shop_name || '').trim();
   const text = own || 'Sorry we missed your call. This is an automated text from ' + (name || 'the shop') +
-    '. Reply here and the team will text you back.';
+    (settings.sms_assistant === 'on' ? '. Reply here and our automated assistant will answer.' : '. Reply here and the team will text you back.');
   return /\bSTOP\b/.test(text) ? text : text + ' ' + STOP_LINE;
 }
 
@@ -80,7 +81,9 @@ async function missedCall(db, { from, now, sms }) {
     const contact = smsContact(db, from, at);
     const conversation = smsConversation(db, contact.id, at);
     store.addMessage(db, conversation.id, { role: 'system', body: 'Missed call from ' + from + '.' }, at);
-    needsPerson(db, conversation, at);
+    // With the assistant answering texts, a caller who gets one is looked after
+    // there. Anyone who gets no text at all waits for a person.
+    if (contact.sms_opt_out || !sms || settings.sms_assistant !== 'on') needsPerson(db, conversation, at);
     if (contact.sms_opt_out) return { call, conversation, reason: 'opted_out' };
     if (!sms) return { call, conversation, reason: 'not_set_up' };
     const since = iso(new Date(now).getTime() - settings.missed_call_period_hours * HOUR);
@@ -103,13 +106,23 @@ async function missedCall(db, { from, now, sms }) {
   } catch (e) {
     db.run('UPDATE missed_calls SET texted_at = NULL WHERE id = ?', plan.call);
     store.addMessage(db, plan.conversation.id, { role: 'system', body: 'The missed call text was not sent. ' + String(e && e.message || '').slice(0, 200) }, at);
+    needsPerson(db, plan.conversation, at);
     return { ...out, texted: false, reason: 'send_failed' };
   }
   store.addMessage(db, plan.conversation.id, { role: 'assistant', body }, at);
   return { ...out, texted: true, reason: 'sent' };
 }
 
-// A text from a customer. Returns { stored, conversation_id, opt } or { stored: false, reason }.
+// Whether the shop lets the assistant answer texts at this moment.
+function assistantOn(db, settings, nowMs) {
+  if (settings.sms_assistant !== 'on') return false;
+  if (settings.sms_reply_hours !== 'open_hours') return true;
+  return slots.isOpenAt({ hours: store.getHours(db), closures: store.getClosures(db), timezone: settings.timezone }, nowMs);
+}
+
+// A text from a customer. Returns { stored, conversation_id, opt, answer } or
+// { stored: false, reason }. answer: the assistant should answer it; otherwise
+// it waits for a person.
 function inboundText(db, { from, body, ref, now }) {
   const at = iso(now);
   const text = String(body || '').trim();
@@ -143,8 +156,12 @@ function inboundText(db, { from, body, ref, now }) {
       db.run('INSERT INTO audit (at, actor, action, detail) VALUES (?, ?, ?, ?)', at, 'phone', 'sms.opt_in', 'contact ' + contact.id);
       opt = 'in';
     }
-    needsPerson(db, conversation, at);
-    return { stored: true, conversation_id: conversation.id, opt };
+    // Twilio answers STOP and START itself. YES is also a normal answer to a
+    // question, so it only counts as a keyword when it lifted an opt out.
+    const answer = !opt && !contact.sms_opt_out && word !== 'START' && word !== 'UNSTOP' &&
+      conversation.status === 'open' && assistantOn(db, settingsStore.getSettings(db), nowMs);
+    if (!answer) needsPerson(db, conversation, at);
+    return { stored: true, conversation_id: conversation.id, opt, answer };
   });
 }
 
@@ -159,4 +176,4 @@ function phoneMissing(settings) {
   return out;
 }
 
-module.exports = Object.freeze({ OPT_OUT, OPT_IN, STOP_LINE, INBOUND_PER_HOUR, missedCallText, missedCall, inboundText, isOptedOut, phoneMissing, keyword });
+module.exports = Object.freeze({ OPT_OUT, OPT_IN, STOP_LINE, INBOUND_PER_HOUR, missedCallText, missedCall, inboundText, isOptedOut, needsPerson, phoneMissing, keyword });

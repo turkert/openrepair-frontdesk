@@ -86,6 +86,8 @@ const SCHEMA = Object.freeze({
   retention_days: [365, whole(7, 3650)],
   missed_call_text: ['', text(300)],
   missed_call_period_hours: [24, whole(1, 720)],
+  sms_assistant: ['off', oneOf('off', 'on')],
+  sms_reply_hours: ['always', oneOf('always', 'open_hours')],
   telephony: ['none', oneOf('none', 'twilio')],
   twilio_account_sid: ['', twilioSid],
   twilio_auth_token: ['', text(100), true],

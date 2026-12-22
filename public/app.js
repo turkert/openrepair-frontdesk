@@ -422,8 +422,8 @@ function renderSettings(view) {
   const twTokenSet = s.twilio_auth_token === 'set';
   const ph = view.phone || {};
   const origin = String(view.origin || '');
-  const phoneCard = '<section class="card" aria-labelledby="set-phone"><h2 id="set-phone">Phone: missed call text back</h2>' +
-    '<p class="small muted">Calls to your Twilio number ring your own phone first. When nobody answers, the caller gets one text. Replies come to the inbox and you answer them there. You use your own Twilio account and Twilio bills you directly. Check the rules for business texts where you are before you switch this on.</p>' +
+  const phoneCard = '<section class="card" aria-labelledby="set-phone"><h2 id="set-phone">Phone: missed call text back and texts</h2>' +
+    '<p class="small muted">Calls to your Twilio number ring your own phone first. When nobody answers, the caller gets one text. Texts come to the inbox and you answer them there, or the assistant answers them if you switch that on below. You use your own Twilio account and Twilio bills you directly. Check the rules for business texts where you are before you switch this on.</p>' +
     (ph.missing && ph.missing.length && s.telephony === 'twilio' ? '<p class="notice">Still needed: ' + esc(ph.missing.join(', ')) + '.</p>' : '') +
     '<form data-form="settings">' +
     field('telephony', 'Phone provider', select('telephony', s.telephony, [['none', 'Off'], ['twilio', 'Twilio']])) +
@@ -437,6 +437,9 @@ function renderSettings(view) {
     '<p class="small muted">Write both numbers with + and the country code. Texts are sent from your Twilio number. The phone that rings first is your shop phone or mobile.</p>' +
     field('missed_call_text', 'Text sent after a missed call', textArea('missed_call_text', s.missed_call_text, 'text', 300), 'Leave empty for the standard text. A line saying how to stop texts is added when yours has no STOP.') +
     field('missed_call_period_hours', 'Text the same caller at most once every (hours)', numberInput('missed_call_period_hours', s.missed_call_period_hours, 1, 720)) +
+    '<div class="row">' + field('sms_assistant', 'Who answers texts', select('sms_assistant', s.sms_assistant, [['off', 'Staff only'], ['on', 'The assistant, then staff when needed']])) +
+      field('sms_reply_hours', 'When the assistant answers texts', select('sms_reply_hours', s.sms_reply_hours, [['always', 'Any time'], ['open_hours', 'Only in opening hours']])) + '</div>' +
+    '<p class="small muted">The assistant uses the same price list, booking rules and reply check as on your website. Its first text says it is automated and how to stop texts. It stops when a customer asks for a person or you take over; hand the conversation back in the inbox to let it answer again. Twilio bills you for every text sent and received, and a long reply counts as several texts.</p>' +
     '<div class="actions"><button class="btn primary" type="submit">Save phone settings</button></div></form>' +
     '<p class="small">In Twilio, for your number, set "A call comes in" to <code>' + esc(origin + '/api/twilio/voice') + '</code> and "A message comes in" to <code>' + esc(origin + '/api/twilio/sms') + '</code>, both with HTTP POST.</p></section>';
 

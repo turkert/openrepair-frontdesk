@@ -185,7 +185,8 @@ function sourceOf(ctx, settings) {
 
 // Runs one tool. Never throws for bad input from the model: it returns an
 // error result the model can read. ctx: { conversation_id, contact_id, now,
-// test, source, fetch }. With test set, nothing is written: see testBooking and
+// test, phone, source, fetch }. phone is the number a customer texts from, used
+// when they give no other. With test set, nothing is written: see testBooking and
 // take_message below. A shop system that does not answer gives an error result
 // that tells the model to offer a message, never a guess.
 async function runTool(db, name, args, ctx = {}) {
@@ -223,7 +224,7 @@ async function runTool(db, name, args, ctx = {}) {
           const device = str(a.device, 80);
           const repair = str(a.repair, 80);
           const request = {
-            name: a.name, phone: a.phone, device, repair, starts_at: str(a.starts_at, 40),
+            name: a.name, phone: slots.normalisePhone(a.phone) ? a.phone : ctx.phone, device, repair, starts_at: str(a.starts_at, 40),
             minutes: source ? minutesFrom((await posQuote(source, device, repair, settings)).result) : listedMinutes(store.getPriceList(db), device, repair, settings),
             conversation_id: ctx.test ? 'test-' + ctx.conversation_id : ctx.conversation_id, contact_id: ctx.contact_id,
           };
@@ -249,7 +250,7 @@ async function runTool(db, name, args, ctx = {}) {
             result = { outcome: 'taken', id: 'TEST' };
             break;
           }
-          const m = store.takeMessage(db, { conversation_id: ctx.conversation_id, name: a.name, contact: a.contact, body: a.message }, now);
+          const m = store.takeMessage(db, { conversation_id: ctx.conversation_id, name: a.name, contact: str(a.contact, 120) || ctx.phone, body: a.message }, now);
           result = { outcome: 'taken', id: 'M' + m.id };
           break;
         }
@@ -281,7 +282,10 @@ const TONES = Object.freeze({
   formal: 'Keep answers short and polite.',
 });
 
-function systemPrompt(settings) {
+// Added for conversations by text message.
+const SMS_RULE = 'This conversation is by text message. Write plain text with no links and no formatting, under 320 characters when you can. The customer\'s phone number is already known: do not ask for it, and leave phone empty in book_repair unless they give another number.';
+
+function systemPrompt(settings, channel) {
   const shop = settings.shop_name || 'this shop';
   const lines = [
     'You are the automated assistant for ' + shop + ', a phone repair shop. You are not a person; say so if asked. ' + (TONES[settings.tone] || TONES.friendly),
@@ -291,6 +295,7 @@ function systemPrompt(settings) {
     'If you do not know something, including where parts come from, warranty details or anything not returned by a tool, say you do not know and offer to take a message. If the customer asks for a person, or is upset, use handoff.',
     'Do not give legal, medical or data recovery promises. Reply in the customer\'s language when you can.',
   ];
+  if (channel === 'sms') lines.push(SMS_RULE);
   if (settings.canned_answers && settings.canned_answers.length) {
     lines.push('The shop wrote these answers. You may repeat them exactly:');
     for (const c of settings.canned_answers) lines.push('Q: ' + c.question + '\nA: ' + c.answer);
@@ -459,9 +464,9 @@ async function runTurn(db, provider, thread, { text, now, onStep, source, fetch 
     return done(HANDOFF_REPLY, true, 0);
   }
 
-  const system = systemPrompt(settings);
+  const system = systemPrompt(settings, thread.channel);
   const messages = modelHistory(thread.messages());
-  const toolCtx = { conversation_id: thread.id, contact_id: thread.contact_id, now: at, test: thread.test, fetch };
+  const toolCtx = { conversation_id: thread.id, contact_id: thread.contact_id, now: at, test: thread.test, phone: thread.phone, fetch };
   if (source !== undefined) toolCtx.source = source;
   if (thread.test) toolCtx.onHandoff = () => thread.setStatus('needs_human', at);
   const call = async (msgs, tools) => {
@@ -524,5 +529,5 @@ function finish(thread, settings, reply, ok, rounds, done, at) {
 
 module.exports = Object.freeze({
   MAX_TOOL_ROUNDS, HANDOFF_REPLY, TOOLS, TOOL_NAMES, STEP_TOPICS, runTool, systemPrompt, openingLine, assertProvider,
-  modelHistory, startChat, handleMessage, runTurn,
+  modelHistory, startChat, liveThread, handleMessage, runTurn,
 });

@@ -38,6 +38,8 @@ export class Shop extends DurableObject {
         db,
         appScript,
         provider: () => providerFor(getSettings(db), { ai }),
+        // The assistant answers a text after Twilio has had its response.
+        background: (promise) => ctx.waitUntil(promise),
         setupCode: env.SETUP_CODE || '',
         passwordIterations: Number(env.PASSWORD_ITERATIONS) || undefined,
       });
